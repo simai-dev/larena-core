@@ -107,7 +107,13 @@
     ".github/workflows/larena-package-ci.yml",
     "src/Assets/ReleaseAssetRecords.php",
     "tests/Unit/ReleaseAssetRecordsTest.php",
-    "src/Enums/ScopeKind.php"
+    "src/Enums/ScopeKind.php",
+    "src/Enums/SpaceReading.php",
+    "database/migrations/platform/2026_12_01_000001_add_space_reading_to_larena_core_scopes_table.php",
+    "src/Contracts/ScopeRecord.php",
+    "src/Contracts/ScopeRegistry.php",
+    "src/Scope/DatabaseScopeRegistry.php",
+    "tests/support/scope-plane-schema.php"
   ],
   "forbidden_behavior": [
     "changing an operation declaration, key, risk class or handler reference",

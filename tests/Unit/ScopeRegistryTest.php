@@ -6,6 +6,7 @@ require_once __DIR__ . '/../bootstrap.php';
 require_once __DIR__ . '/../support/scope-plane-schema.php';
 
 use Larena\Core\Enums\ScopeKind;
+use Larena\Core\Enums\SpaceReading;
 use Larena\Core\Exceptions\ScopeBoundaryViolation;
 use Larena\Core\Enums\ScopeStatus;
 use Larena\Core\Scope\DatabaseScopeRegistry;
@@ -49,6 +50,28 @@ foreach ([null, $organization] as $wrongParent) {
 }
 assert(!ScopeKind::Site->acceptsParent(ScopeKind::Space));
 assert($scopes->read(ScopeRef::of(ScopeKind::Space, 'loose')) === null);
+
+// A space is closed until it is opened: its reading is members, then what it is set to, with its profile.
+assert($scopes->read($space)?->reading === SpaceReading::Members);
+assert($scopes->read($space)?->profile === null);
+$opened = $scopes->setSpaceReading($space, SpaceReading::SignedIn, 'documentation');
+assert($opened->reading === SpaceReading::SignedIn && $opened->profile === 'documentation');
+assert($scopes->read($space)?->toArray()['reading'] === 'signed_in');
+assert(!array_key_exists('reading', $scopes->read($first)?->toArray() ?? []), 'a site carries no reading');
+assert($scopes->read($first)?->reading === null);
+foreach ([
+    static fn () => $scopes->setSpaceReading($first, SpaceReading::Public),
+    static fn () => $scopes->setSpaceReading(ScopeRef::of(ScopeKind::Space, 'missing'), SpaceReading::Public),
+    static fn () => $scopes->setSpaceReading($space, SpaceReading::Public, 'Not A Profile'),
+] as $refusedReading) {
+    $readingRefused = false;
+    try {
+        $refusedReading();
+    } catch (ScopeBoundaryViolation | InvalidArgumentException) {
+        $readingRefused = true;
+    }
+    assert($readingRefused, 'reading only for a live space with a valid profile');
+}
 
 // Resolution by raw reference never joins across packages.
 assert($scopes->resolve('site:acme-ru') !== null);

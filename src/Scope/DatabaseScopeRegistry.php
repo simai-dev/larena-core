@@ -9,6 +9,7 @@ use Larena\Core\Contracts\ScopeRecord;
 use Larena\Core\Contracts\ScopeRefResolver;
 use Larena\Core\Contracts\ScopeRegistry;
 use Larena\Core\Enums\ScopeKind;
+use Larena\Core\Enums\SpaceReading;
 use Larena\Core\Enums\ScopeStatus;
 use Larena\Core\Exceptions\ScopeBoundaryViolation;
 
@@ -135,6 +136,33 @@ final class DatabaseScopeRegistry implements ScopeRegistry, ScopeRefResolver, \L
             $record->createdBy,
             $correlationId ?? $record->correlationId,
         );
+    }
+
+    /**
+     * Who reads a space's published pages, and the solution that presents it (stage «Э1»). Only a live space takes it.
+     *
+     * @phpstan-impure
+     */
+    public function setSpaceReading(ScopeRef $ref, SpaceReading $reading, ?string $profile = null): ScopeRecord
+    {
+        $record = $this->read($ref);
+        if ($record === null) {
+            throw ScopeBoundaryViolation::unknownScope($ref->toString());
+        }
+        if ($record->kind !== ScopeKind::Space) {
+            throw ScopeBoundaryViolation::invalidParent(sprintf('Scope "%s" is not a space.', $ref->toString()));
+        }
+        if (!$record->status->acceptsWrite()) {
+            throw ScopeBoundaryViolation::archivedWrite('scope', $ref->toString());
+        }
+        if ($profile !== null && preg_match('/^[a-z][a-z0-9_-]{0,63}$/', $profile) !== 1) {
+            throw new \InvalidArgumentException('Space profile must match ^[a-z][a-z0-9_-]{0,63}$.');
+        }
+        $this->connection->table(self::TABLE)->where('scope_ref', $ref->toString())
+            ->update(['reading' => $reading->value, 'profile' => $profile, 'updated_at' => $this->now()]);
+        unset($this->rows[$ref->toString()]);
+
+        return $this->read($ref) ?? $record;
     }
 
     /** @phpstan-impure */
@@ -267,6 +295,10 @@ final class DatabaseScopeRegistry implements ScopeRegistry, ScopeRefResolver, \L
             (string) $row->created_by,
             $row->correlation_id === null ? null : (string) $row->correlation_id,
             isset($row->legacy_ref) && is_string($row->legacy_ref) ? $row->legacy_ref : null,
+            ScopeKind::from((string) $row->kind) === ScopeKind::Space
+                ? (SpaceReading::tryFrom(isset($row->reading) && is_string($row->reading) ? $row->reading : '') ?? SpaceReading::Members)
+                : null,
+            isset($row->profile) && is_string($row->profile) && $row->profile !== '' ? $row->profile : null,
         );
     }
 
