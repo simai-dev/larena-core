@@ -104,7 +104,9 @@
     "tests/Unit/SiteCreationAndAddedDomainsTest.php",
     "src/Contracts/SiteFavicon.php",
     "composer.lock",
-    ".github/workflows/larena-package-ci.yml"
+    ".github/workflows/larena-package-ci.yml",
+    "src/Assets/ReleaseAssetRecords.php",
+    "tests/Unit/ReleaseAssetRecordsTest.php"
   ],
   "forbidden_behavior": [
     "changing an operation declaration, key, risk class or handler reference",
