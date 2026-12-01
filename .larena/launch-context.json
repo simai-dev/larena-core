@@ -219,7 +219,8 @@
     "resources/scenarios/demo/online_store.zip",
     "resources/scenarios/demo/blog.zip",
     "resources/scenarios/demo/landing.zip",
-    "resources/scenarios/demo/staff_portal.zip"
+    "resources/scenarios/demo/staff_portal.zip",
+    "composer.lock"
   ],
   "forbidden_files": [
     "src/Contracts/OperationDescriptor.php",
