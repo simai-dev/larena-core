@@ -6,6 +6,7 @@ require_once __DIR__ . '/../bootstrap.php';
 require_once __DIR__ . '/../support/scope-plane-schema.php';
 
 use Larena\Core\Enums\ScopeKind;
+use Larena\Core\Exceptions\ScopeBoundaryViolation;
 use Larena\Core\Enums\ScopeStatus;
 use Larena\Core\Scope\DatabaseScopeRegistry;
 use Larena\Core\Scope\ScopeRef;
@@ -31,6 +32,23 @@ $scopes->create($second, 'Acme EN', 'actor:installer', $organization);
 assert($scopes->read($first)?->parentRef?->equals($organization) === true);
 assert(count($scopes->list(ScopeKind::Site)) === 3);
 assert(count($scopes->list(ScopeKind::Organization)) === 1);
+
+// A space lives inside a site, and only there.
+$space = ScopeRef::of(ScopeKind::Space, 'handbook');
+$scopes->create($space, 'Handbook', 'actor:installer', $first);
+assert($scopes->read($space)?->parentRef?->equals($first) === true);
+assert(ScopeRef::parse('space:handbook')->kind === ScopeKind::Space);
+foreach ([null, $organization] as $wrongParent) {
+    try {
+        $scopes->create(ScopeRef::of(ScopeKind::Space, 'loose'), 'Loose', 'actor:installer', $wrongParent);
+        $refused = false;
+    } catch (ScopeBoundaryViolation) {
+        $refused = true;
+    }
+    assert($refused, 'a space outside a site is refused');
+}
+assert(!ScopeKind::Site->acceptsParent(ScopeKind::Space));
+assert($scopes->read(ScopeRef::of(ScopeKind::Space, 'loose')) === null);
 
 // Resolution by raw reference never joins across packages.
 assert($scopes->resolve('site:acme-ru') !== null);

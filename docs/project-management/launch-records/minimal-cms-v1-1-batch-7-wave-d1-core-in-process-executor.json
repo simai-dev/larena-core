@@ -106,7 +106,8 @@
     "composer.lock",
     ".github/workflows/larena-package-ci.yml",
     "src/Assets/ReleaseAssetRecords.php",
-    "tests/Unit/ReleaseAssetRecordsTest.php"
+    "tests/Unit/ReleaseAssetRecordsTest.php",
+    "src/Enums/ScopeKind.php"
   ],
   "forbidden_behavior": [
     "changing an operation declaration, key, risk class or handler reference",
