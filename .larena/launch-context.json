@@ -223,7 +223,8 @@
     "composer.lock",
     ".github/workflows/larena-package-ci.yml",
     "src/Assets/ReleaseAssetRecords.php",
-    "tests/Unit/ReleaseAssetRecordsTest.php"
+    "tests/Unit/ReleaseAssetRecordsTest.php",
+    "src/Enums/ScopeKind.php"
   ],
   "forbidden_files": [
     "src/Contracts/OperationDescriptor.php",
