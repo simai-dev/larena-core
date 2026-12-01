@@ -102,7 +102,9 @@
     "src/Site/SiteBindingsArtifact.php",
     "src/Site/SiteScopes.php",
     "tests/Unit/SiteCreationAndAddedDomainsTest.php",
-    "src/Contracts/SiteFavicon.php"
+    "src/Contracts/SiteFavicon.php",
+    "composer.lock",
+    ".github/workflows/larena-package-ci.yml"
   ],
   "forbidden_behavior": [
     "changing an operation declaration, key, risk class or handler reference",
