@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Larena\Core\Providers;
 
 use Illuminate\Support\ServiceProvider;
+use Larena\Core\Assets\ReleaseAssetRecords;
 use Larena\Core\Console\Commands\ClusterSmokeCommand;
 use Larena\Core\Console\Commands\DataContentSmokeCommand;
 use Larena\Core\Console\Commands\DoctorCommand;
@@ -58,6 +59,13 @@ final class CoreServiceProvider extends ServiceProvider
         $this->loadMigrationsFrom(__DIR__ . '/../../database/migrations');
         $this->loadMigrationsFrom(__DIR__ . '/../../database/migrations/platform');
         SiteRegistrar::boot($this->app);
+        // The release names its Framework bundle in records under the shared storage; a new or rolled-back release
+        // puts its own records there before anything draws a page.
+        ReleaseAssetRecords::sync(
+            $this->app->basePath(ReleaseAssetRecords::RELEASE_DIRECTORY),
+            $this->app->storagePath(ReleaseAssetRecords::STORAGE_DIRECTORY),
+            $this->app->publicPath(),
+        );
         // The words of the site scenarios: their titles and descriptions, and the functions in plain words.
         $this->loadTranslationsFrom(__DIR__ . '/../../resources/lang', 'larena-core');
         // Once every package has declared its features, the product's choice is checked against them.

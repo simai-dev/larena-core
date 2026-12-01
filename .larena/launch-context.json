@@ -221,7 +221,9 @@
     "resources/scenarios/demo/landing.zip",
     "resources/scenarios/demo/staff_portal.zip",
     "composer.lock",
-    ".github/workflows/larena-package-ci.yml"
+    ".github/workflows/larena-package-ci.yml",
+    "src/Assets/ReleaseAssetRecords.php",
+    "tests/Unit/ReleaseAssetRecordsTest.php"
   ],
   "forbidden_files": [
     "src/Contracts/OperationDescriptor.php",
