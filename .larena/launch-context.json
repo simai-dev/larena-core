@@ -220,7 +220,8 @@
     "resources/scenarios/demo/blog.zip",
     "resources/scenarios/demo/landing.zip",
     "resources/scenarios/demo/staff_portal.zip",
-    "composer.lock"
+    "composer.lock",
+    ".github/workflows/larena-package-ci.yml"
   ],
   "forbidden_files": [
     "src/Contracts/OperationDescriptor.php",
