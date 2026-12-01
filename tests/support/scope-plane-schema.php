@@ -28,6 +28,8 @@ function larena_core_scope_plane_connection(): Connection
         $table->string('correlation_id', 191)->nullable();
         $table->timestamps();
         $table->string('legacy_ref', 128)->nullable()->unique();
+        $table->string('reading', 16)->nullable();
+        $table->string('profile', 64)->nullable();
         $table->unique(['kind', 'identifier']);
     });
 

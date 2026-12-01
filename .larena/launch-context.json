@@ -224,7 +224,10 @@
     ".github/workflows/larena-package-ci.yml",
     "src/Assets/ReleaseAssetRecords.php",
     "tests/Unit/ReleaseAssetRecordsTest.php",
-    "src/Enums/ScopeKind.php"
+    "src/Enums/ScopeKind.php",
+    "src/Enums/SpaceReading.php",
+    "database/migrations/platform/2026_12_01_000001_add_space_reading_to_larena_core_scopes_table.php",
+    "src/Contracts/ScopeRegistry.php"
   ],
   "forbidden_files": [
     "src/Contracts/OperationDescriptor.php",

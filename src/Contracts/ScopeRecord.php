@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Larena\Core\Contracts;
 
 use Larena\Core\Enums\ScopeKind;
+use Larena\Core\Enums\SpaceReading;
 use Larena\Core\Enums\ScopeStatus;
 use Larena\Core\Scope\ScopeRef;
 
@@ -20,6 +21,10 @@ final readonly class ScopeRecord
         public ?string $correlationId = null,
         /** The older reference stored data still uses for this scope (`scope:<id>`), kept as an alias. */
         public ?string $legacyRef = null,
+        /** A space's reading visibility: who reads its published pages. Null for every other kind of scope. */
+        public ?SpaceReading $reading = null,
+        /** A space's profile, the solution that presents it (`documentation`); null when none. */
+        public ?string $profile = null,
     ) {
     }
 
@@ -42,6 +47,6 @@ final readonly class ScopeRecord
             'name' => $this->name,
             'status' => $this->status->value,
             'legacy_ref' => $this->legacyRef,
-        ];
+        ] + ($this->kind === ScopeKind::Space ? ['reading' => $this->reading?->value, 'profile' => $this->profile] : []);
     }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Larena\Core\Contracts;
 
 use Larena\Core\Enums\ScopeKind;
+use Larena\Core\Enums\SpaceReading;
 use Larena\Core\Scope\ScopeRef;
 
 /**
@@ -34,4 +35,7 @@ interface ScopeRegistry
      * @return array<string, mixed>
      */
     public function explain(ScopeRef $ref): array;
+
+    /** Who reads a space's published pages, and the solution that presents it; refused for anything but a live space. */
+    public function setSpaceReading(ScopeRef $ref, SpaceReading $reading, ?string $profile = null): ScopeRecord;
 }
