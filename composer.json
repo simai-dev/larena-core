@@ -146,6 +146,7 @@
             "@php tests/Unit/ConfirmationPolicyTest.php",
             "@php tests/Unit/ProposalAndApprovalTest.php",
             "@php tests/Unit/ProposalFailsClosedTest.php",
+            "@php -d zend.assertions=1 -d assert.exception=1 tests/Unit/ConfirmationReasonTest.php",
             "@php tests/Unit/TransportResolutionTest.php",
             "@php tests/Unit/TransportGateMatrixTest.php",
             "@php tests/Unit/PackageDescriptorFileValidatorTest.php",

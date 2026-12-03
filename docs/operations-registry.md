@@ -66,6 +66,15 @@ bulk, irreversible and external always ask, an ordinary reversible change does
 not. The answer depends on the operation, never on whether the actor is a person
 or an AI.
 
+The person who approves may say why: `new OperationApproval($operation, $digest,
+$approverId, $reason)`. The reason is optional, at most 500 characters after
+trimming (`OperationApproval::REASON_MAX`, the same bound as a Storage change
+reason), with no control character but a line break; empty means no reason. An
+invalid one is refused as `approval_reason_invalid` before anything runs. A valid
+one is handed to the operation's audit recorder in `OperationContext::$auditContext`
+as `reason`, so it lands in the Audit event of the operation; it is not part of the
+digest.
+
 ## Transports
 
 `TransportResolver` answers local when no topology binding exists and when the

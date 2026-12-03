@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Larena\Core\Runtime;
 
+use InvalidArgumentException;
 use Larena\Core\Contracts\ConfirmationPolicy;
 use Larena\Core\Contracts\OperationApproval;
 use Larena\Core\Contracts\OperationContext;
@@ -100,6 +101,10 @@ final readonly class RegistryOperationRuntime
      *
      * An operation whose risk class requires confirmation executes only against
      * an approval whose digest matches the input handed in here.
+     *
+     * The approval's reason, when one is given, goes to the audit context as
+     * `reason`; an invalid one (approval_reason_invalid) is refused before
+     * anything runs.
      */
     public function execute(
         string $operationName,
@@ -124,6 +129,28 @@ final readonly class RegistryOperationRuntime
 
             if (!hash_equals(ProposalDigest::forContext($operationName, $context), $approval->proposalDigest)) {
                 return $this->rejected('approval_mismatch', 'The approval does not match the change being executed.');
+            }
+        }
+
+        if ($approval !== null) {
+            try {
+                $reason = $approval->reason();
+            } catch (InvalidArgumentException) {
+                return $this->rejected(
+                    'approval_reason_invalid',
+                    'The reason must be at most ' . OperationApproval::REASON_MAX . ' characters with no control characters but line breaks.',
+                );
+            }
+
+            if ($reason !== null) {
+                $context = new OperationContext(
+                    actorId: $context->actorId,
+                    correlationId: $context->correlationId,
+                    accessContext: $context->accessContext,
+                    capabilityContext: $context->capabilityContext,
+                    auditContext: ['reason' => $reason] + $context->auditContext,
+                    metadata: $context->metadata,
+                );
             }
         }
 
