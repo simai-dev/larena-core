@@ -30,6 +30,7 @@ features:
   - core.plane_membership
   - core.operation_transport
   - core.environment_profile
+  - core.sitepack_standard
 owner_boundary:
   owns:
     - operation runtime contract boundary
@@ -54,6 +55,7 @@ owner_boundary:
     - the descriptor v2 policy enforced at registration
     - the stateless proposal, approval and confirmation path
     - transport resolution, the local transport and the network transport port
+    - the SitePack archive standard: envelope, paths, limits, reader and writer
   consumes:
     - larena/access decisions
     - larena/licensing capability context
