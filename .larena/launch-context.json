@@ -227,7 +227,10 @@
     "src/Enums/ScopeKind.php",
     "src/Enums/SpaceReading.php",
     "database/migrations/platform/2026_12_01_000001_add_space_reading_to_larena_core_scopes_table.php",
-    "src/Contracts/ScopeRegistry.php"
+    "src/Contracts/ScopeRegistry.php",
+    "docs/operations-registry.md",
+    "src/Contracts/OperationApproval.php",
+    "tests/Unit/ConfirmationReasonTest.php"
   ],
   "forbidden_files": [
     "src/Contracts/OperationDescriptor.php",
