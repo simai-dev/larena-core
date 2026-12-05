@@ -230,7 +230,8 @@
     "src/Contracts/ScopeRegistry.php",
     "docs/operations-registry.md",
     "src/Contracts/OperationApproval.php",
-    "tests/Unit/ConfirmationReasonTest.php"
+    "tests/Unit/ConfirmationReasonTest.php",
+    "src/Contracts/ScopeNames.php"
   ],
   "forbidden_files": [
     "src/Contracts/OperationDescriptor.php",

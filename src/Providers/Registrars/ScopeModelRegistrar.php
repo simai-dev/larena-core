@@ -29,6 +29,7 @@ final class ScopeModelRegistrar
         $app->alias(DatabaseScopeRegistry::class, ScopeRegistry::class);
         $app->alias(DatabaseScopeRegistry::class, ScopeRefResolver::class);
         $app->alias(DatabaseScopeRegistry::class, \Larena\Core\Contracts\ScopeLegacyAliases::class);
+        $app->alias(DatabaseScopeRegistry::class, \Larena\Core\Contracts\ScopeNames::class);
         // Which scopes a subject works in, and which resources belong to a scope (core scope-model).
         $app->singleton(\Larena\Core\Scope\DatabaseScopeMembershipRegistry::class, static fn (Application $app): \Larena\Core\Scope\DatabaseScopeMembershipRegistry => new \Larena\Core\Scope\DatabaseScopeMembershipRegistry(
             $app->make(DatabaseManager::class)->connection(),
