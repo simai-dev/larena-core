@@ -17,7 +17,7 @@ use Larena\Core\Exceptions\ScopeBoundaryViolation;
  * Core-owned scope storage. Scopes are fixed-shape system records: no package
  * may duplicate them in Storage or in its own tables.
  */
-final class DatabaseScopeRegistry implements ScopeRegistry, ScopeRefResolver, \Larena\Core\Contracts\ScopeLegacyAliases
+final class DatabaseScopeRegistry implements ScopeRegistry, ScopeRefResolver, \Larena\Core\Contracts\ScopeLegacyAliases, \Larena\Core\Contracts\ScopeNames
 {
     public const TABLE = 'larena_core_scopes';
     /** The older references stored data uses for scopes (owner decision 2026-10-12). */
@@ -136,6 +136,30 @@ final class DatabaseScopeRegistry implements ScopeRegistry, ScopeRefResolver, \L
             $record->createdBy,
             $correlationId ?? $record->correlationId,
         );
+    }
+
+    /** @phpstan-impure */
+    public function rename(ScopeRef $ref, string $name, string $actorId, ?string $correlationId = null): ScopeRecord
+    {
+        $record = $this->read($ref);
+        if ($record === null) {
+            throw ScopeBoundaryViolation::unknownScope($ref->toString());
+        }
+        if (!$record->status->acceptsWrite()) {
+            throw ScopeBoundaryViolation::archivedWrite('scope', $ref->toString());
+        }
+        $name = trim($name);
+        if ($name === '' || mb_strlen($name) > \Larena\Core\Contracts\ScopeNames::MAX_LENGTH || preg_match('/[\x00-\x1F\x7F]/u', $name) === 1) {
+            throw new \InvalidArgumentException('scope_name_invalid');
+        }
+        if ($name === $record->name) {
+            return $record;
+        }
+        $this->connection->table(self::TABLE)->where('scope_ref', $ref->toString())
+            ->update(['name' => $name, 'correlation_id' => $correlationId ?? $record->correlationId, 'updated_at' => $this->now()]);
+        unset($this->rows[$ref->toString()]);
+
+        return $this->read($ref) ?? $record;
     }
 
     /**
