@@ -166,6 +166,7 @@
             "@php -d zend.assertions=1 -d assert.exception=1 tests/Unit/ScopeMembershipOperationHandlersTest.php",
             "@php -d zend.assertions=1 -d assert.exception=1 tests/Unit/SiteOperationHandlersTest.php",
             "@php -d zend.assertions=1 -d assert.exception=1 tests/Unit/DeclaredOperationsThroughRegistryTest.php",
+            "@php -d zend.assertions=1 -d assert.exception=1 tests/Unit/OperationHandlerCatalogCompletenessTest.php",
             "@php tests/Unit/ProcessExecutorTest.php",
             "@php tests/Unit/GatewayRunnerTest.php",
             "@php -d zend.assertions=1 -d assert.exception=1 tests/Unit/SiteBindingsTest.php",

@@ -9,7 +9,10 @@ declare(strict_types=1);
  * — so the workspace and the entry application are tried first, the same way
  * the access package resolves larena/core for its own tests.
  */
+require_once __DIR__ . '/own-sources.php';
+
 (static function (): void {
+    larena_core_prefer_own_sources();
     if (class_exists(\Symfony\Component\Yaml\Yaml::class, true)
         && class_exists(\Larena\Core\Registry\OperationDeclarationLoader::class, true)) {
         return;
@@ -33,8 +36,11 @@ declare(strict_types=1);
         }
 
         require_once $autoload;
+        larena_core_prefer_own_sources();
         if (class_exists(\Symfony\Component\Yaml\Yaml::class, true)
             && class_exists(\Larena\Core\Registry\OperationDeclarationLoader::class, true)) {
+            larena_core_assert_own_sources(\Larena\Core\Registry\OperationDeclarationLoader::class);
+
             return;
         }
     }

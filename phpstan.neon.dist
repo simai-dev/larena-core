@@ -16,3 +16,6 @@ parameters:
     - ../../app/vendor/symfony/http-foundation
     - ../../app/vendor/laravel/framework/src/Illuminate/Http
     - ../../app/vendor/laravel/framework/src/Illuminate/Cache
+    # The built application of the handler catalog's test (illuminate/foundation and illuminate/config, test only).
+    - ../../app/vendor/laravel/framework/src/Illuminate/Foundation
+    - ../../app/vendor/laravel/framework/src/Illuminate/Config

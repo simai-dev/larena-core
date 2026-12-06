@@ -244,7 +244,11 @@
     "tests/Unit/DeclaredOperationsThroughRegistryTest.php",
     "src/Runtime/SpaceOperationHandlers.php",
     "src/Scope/ScopeAuditEventCatalog.php",
-    "audit.yaml"
+    "audit.yaml",
+    "tests/Unit/OperationHandlerCatalogCompletenessTest.php",
+    "tests/support/own-sources.php",
+    "tests/bootstrap.php",
+    "tests/support/operation-registry-fixtures.php"
   ],
   "forbidden_files": [
     "src/Contracts/OperationDescriptor.php",
