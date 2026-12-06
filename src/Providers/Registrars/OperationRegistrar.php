@@ -17,6 +17,17 @@ use Larena\Core\Registry\DeclaredOperationRegistry;
 use Larena\Core\Registry\PackageDescriptorFileValidator;
 use Larena\Core\Runtime\CatalogOperationHandler;
 use Larena\Core\Runtime\EnvironmentOperationHandlers;
+use Larena\Core\Runtime\FeatureSetOperationHandlers;
+use Larena\Core\Runtime\ScopeMembershipOperationHandlers;
+use Larena\Core\Runtime\SiteOperationHandlers;
+use Larena\Core\Runtime\SpaceOperationHandlers;
+use Larena\Core\Contracts\ScopeLegacyAliases;
+use Larena\Core\Contracts\ScopeMembershipRegistry;
+use Larena\Core\Contracts\ScopeResourceBindings;
+use Larena\Core\Contracts\SiteLanguages;
+use Larena\Core\Features\FeatureSet;
+use Larena\Core\Scenario\SiteScenarioCatalog;
+use Larena\Core\Site\SiteResolver;
 use Larena\Core\Runtime\LocalTransport;
 use Larena\Core\Runtime\SitePackOperationHandlers;
 use Larena\Core\SitePack\SitePackLimits;
@@ -64,6 +75,18 @@ final class OperationRegistrar
                 $app->make(SitePackLimits::class),
                 self::sitePackDirectory($app),
             ));
+            $catalog->register('core.handler.scope_membership', static fn (): ScopeMembershipOperationHandlers => new ScopeMembershipOperationHandlers(
+                $app->make(ScopeMembershipRegistry::class),
+                $app->make(ScopeResourceBindings::class),
+                $app->make(ScopeLegacyAliases::class),
+            ));
+            $catalog->register('core.handler.space', static fn (): SpaceOperationHandlers => new SpaceOperationHandlers($app->make(DatabaseScopeRegistry::class)));
+            $catalog->register('core.handler.site', static fn (): SiteOperationHandlers => new SiteOperationHandlers(
+                $app->make(SiteLanguages::class),
+                $app->make(SiteScenarioCatalog::class),
+                static fn (): string => $app->make(SiteResolver::class)->defaultSite()->toString(),
+            ));
+            $catalog->register('core.handler.feature_set', static fn (): FeatureSetOperationHandlers => new FeatureSetOperationHandlers($app->make(FeatureSet::class)));
 
             return $catalog;
         });

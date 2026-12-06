@@ -10,6 +10,21 @@ events:
   - type: core.scope.archived
     category: core_scope
     severity: security
+  - type: core.scope.space.updated
+    category: core_scope
+    severity: security
+  - type: core.scope.membership.assigned
+    category: core_scope_membership
+    severity: security
+  - type: core.scope.membership.revoked
+    category: core_scope_membership
+    severity: security
+  - type: core.scope.default.changed
+    category: core_scope_membership
+    severity: security
+  - type: core.scope.resource.bound
+    category: core_scope
+    severity: security
   - type: core.plane.created
     category: core_plane
     severity: security

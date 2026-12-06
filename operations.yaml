@@ -2039,3 +2039,1127 @@ operations:
         - 'package_id'
         - 'artifacts'
         - 'bytes'
+
+  - name: 'core.scope.space.list'
+    execution_mode: 'sync'
+    risk: 'read'
+    reversible: true
+    access_scope: 'core.scope.read'
+    transports:
+      - 'local'
+    input:
+      type: 'object'
+      additionalProperties: false
+      properties:
+        include_archived:
+          type: 'boolean'
+      required: []
+    output:
+      type: 'object'
+      additionalProperties: false
+      properties:
+        spaces:
+          type: 'array'
+          items:
+            type: 'object'
+            additionalProperties: true
+            properties:
+              scope_ref:
+                type: 'string'
+                pattern: '^(site|organization|space):[a-z0-9][a-z0-9_-]{0,62}$'
+                maxLength: 80
+              kind:
+                type: 'string'
+                enum:
+                  - 'site'
+                  - 'organization'
+                  - 'space'
+              name:
+                type: 'string'
+                minLength: 1
+                maxLength: 190
+              parent_scope_ref:
+                type: 'string'
+                pattern: '^(site|organization|space):[a-z0-9][a-z0-9_-]{0,62}$'
+                maxLength: 80
+              status:
+                type: 'string'
+                enum:
+                  - 'active'
+                  - 'archived'
+              legacy_ref:
+                type: 'string'
+                minLength: 1
+                maxLength: 128
+              reading:
+                type: 'string'
+                enum:
+                  - 'public'
+                  - 'signed_in'
+                  - 'members'
+              profile:
+                type: 'string'
+                minLength: 1
+                maxLength: 64
+            required: []
+      required:
+        - 'spaces'
+
+  - name: 'core.scope.space.update'
+    execution_mode: 'sync'
+    risk: 'change'
+    reversible: true
+    access_scope: 'core.scope.manage'
+    audit_event: 'core.scope.space.updated'
+    idempotency_key: 'scope_ref'
+    transactional: true
+    transports:
+      - 'local'
+    input:
+      type: 'object'
+      additionalProperties: false
+      properties:
+        scope_ref:
+          type: 'string'
+          pattern: '^space:[a-z0-9][a-z0-9_-]{0,62}$'
+          maxLength: 80
+        reading:
+          type: 'string'
+          enum:
+            - 'public'
+            - 'signed_in'
+            - 'members'
+        profile:
+          type: 'string'
+          pattern: '^[a-z][a-z0-9_-]{0,63}$'
+          maxLength: 64
+      required:
+        - 'scope_ref'
+        - 'reading'
+    output:
+      type: 'object'
+      additionalProperties: false
+      properties:
+        scope:
+          type: 'object'
+          additionalProperties: true
+          properties:
+            scope_ref:
+              type: 'string'
+              pattern: '^(site|organization|space):[a-z0-9][a-z0-9_-]{0,62}$'
+              maxLength: 80
+            kind:
+              type: 'string'
+              enum:
+                - 'site'
+                - 'organization'
+                - 'space'
+            name:
+              type: 'string'
+              minLength: 1
+              maxLength: 190
+            parent_scope_ref:
+              type: 'string'
+              pattern: '^(site|organization|space):[a-z0-9][a-z0-9_-]{0,62}$'
+              maxLength: 80
+            status:
+              type: 'string'
+              enum:
+                - 'active'
+                - 'archived'
+            legacy_ref:
+              type: 'string'
+              minLength: 1
+              maxLength: 128
+            reading:
+              type: 'string'
+              enum:
+                - 'public'
+                - 'signed_in'
+                - 'members'
+            profile:
+              type: 'string'
+              minLength: 1
+              maxLength: 64
+          required: []
+      required:
+        - 'scope'
+    receipt:
+      type: 'object'
+      additionalProperties: true
+      properties:
+        operation:
+          type: 'string'
+          minLength: 1
+          maxLength: 120
+        target_ref:
+          type: 'string'
+          minLength: 1
+          maxLength: 190
+        change:
+          type: 'string'
+          minLength: 1
+          maxLength: 190
+      required:
+        - 'operation'
+        - 'change'
+
+  - name: 'core.scope.membership.assign'
+    execution_mode: 'sync'
+    risk: 'change'
+    reversible: true
+    access_scope: 'core.scope.manage'
+    audit_event: 'core.scope.membership.assigned'
+    idempotency_key: 'subject_ref'
+    transactional: true
+    transports:
+      - 'local'
+    input:
+      type: 'object'
+      additionalProperties: false
+      properties:
+        scope_ref:
+          type: 'string'
+          pattern: '^(site|organization|space):[a-z0-9][a-z0-9_-]{0,62}$'
+          maxLength: 80
+        subject_ref:
+          type: 'string'
+          minLength: 1
+          maxLength: 191
+      required:
+        - 'scope_ref'
+        - 'subject_ref'
+    output:
+      type: 'object'
+      additionalProperties: false
+      properties:
+        scope_ref:
+          type: 'string'
+          pattern: '^(site|organization|space):[a-z0-9][a-z0-9_-]{0,62}$'
+          maxLength: 80
+        subject_ref:
+          type: 'string'
+          minLength: 1
+          maxLength: 191
+        member:
+          type: 'boolean'
+        default_scope:
+          type: 'object'
+          additionalProperties: true
+          properties:
+            scope_ref:
+              type: 'string'
+              pattern: '^(site|organization|space):[a-z0-9][a-z0-9_-]{0,62}$'
+              maxLength: 80
+            kind:
+              type: 'string'
+              enum:
+                - 'site'
+                - 'organization'
+                - 'space'
+            name:
+              type: 'string'
+              minLength: 1
+              maxLength: 190
+            parent_scope_ref:
+              type: 'string'
+              pattern: '^(site|organization|space):[a-z0-9][a-z0-9_-]{0,62}$'
+              maxLength: 80
+            status:
+              type: 'string'
+              enum:
+                - 'active'
+                - 'archived'
+            legacy_ref:
+              type: 'string'
+              minLength: 1
+              maxLength: 128
+            reading:
+              type: 'string'
+              enum:
+                - 'public'
+                - 'signed_in'
+                - 'members'
+            profile:
+              type: 'string'
+              minLength: 1
+              maxLength: 64
+          required: []
+      required:
+        - 'scope_ref'
+        - 'subject_ref'
+        - 'member'
+    receipt:
+      type: 'object'
+      additionalProperties: true
+      properties:
+        operation:
+          type: 'string'
+          minLength: 1
+          maxLength: 120
+        target_ref:
+          type: 'string'
+          minLength: 1
+          maxLength: 190
+        change:
+          type: 'string'
+          minLength: 1
+          maxLength: 190
+      required:
+        - 'operation'
+        - 'change'
+
+  - name: 'core.scope.membership.revoke'
+    execution_mode: 'sync'
+    risk: 'change'
+    reversible: true
+    access_scope: 'core.scope.manage'
+    audit_event: 'core.scope.membership.revoked'
+    idempotency_key: 'subject_ref'
+    transactional: true
+    transports:
+      - 'local'
+    input:
+      type: 'object'
+      additionalProperties: false
+      properties:
+        scope_ref:
+          type: 'string'
+          pattern: '^(site|organization|space):[a-z0-9][a-z0-9_-]{0,62}$'
+          maxLength: 80
+        subject_ref:
+          type: 'string'
+          minLength: 1
+          maxLength: 191
+      required:
+        - 'scope_ref'
+        - 'subject_ref'
+    output:
+      type: 'object'
+      additionalProperties: false
+      properties:
+        scope_ref:
+          type: 'string'
+          pattern: '^(site|organization|space):[a-z0-9][a-z0-9_-]{0,62}$'
+          maxLength: 80
+        subject_ref:
+          type: 'string'
+          minLength: 1
+          maxLength: 191
+        member:
+          type: 'boolean'
+        default_scope:
+          type: 'object'
+          additionalProperties: true
+          properties:
+            scope_ref:
+              type: 'string'
+              pattern: '^(site|organization|space):[a-z0-9][a-z0-9_-]{0,62}$'
+              maxLength: 80
+            kind:
+              type: 'string'
+              enum:
+                - 'site'
+                - 'organization'
+                - 'space'
+            name:
+              type: 'string'
+              minLength: 1
+              maxLength: 190
+            parent_scope_ref:
+              type: 'string'
+              pattern: '^(site|organization|space):[a-z0-9][a-z0-9_-]{0,62}$'
+              maxLength: 80
+            status:
+              type: 'string'
+              enum:
+                - 'active'
+                - 'archived'
+            legacy_ref:
+              type: 'string'
+              minLength: 1
+              maxLength: 128
+            reading:
+              type: 'string'
+              enum:
+                - 'public'
+                - 'signed_in'
+                - 'members'
+            profile:
+              type: 'string'
+              minLength: 1
+              maxLength: 64
+          required: []
+      required:
+        - 'scope_ref'
+        - 'subject_ref'
+        - 'member'
+    receipt:
+      type: 'object'
+      additionalProperties: true
+      properties:
+        operation:
+          type: 'string'
+          minLength: 1
+          maxLength: 120
+        target_ref:
+          type: 'string'
+          minLength: 1
+          maxLength: 190
+        change:
+          type: 'string'
+          minLength: 1
+          maxLength: 190
+      required:
+        - 'operation'
+        - 'change'
+
+  - name: 'core.scope.membership.list'
+    execution_mode: 'sync'
+    risk: 'read'
+    reversible: true
+    access_scope: 'core.scope.read'
+    transports:
+      - 'local'
+    input:
+      type: 'object'
+      additionalProperties: false
+      properties:
+        subject_ref:
+          type: 'string'
+          minLength: 1
+          maxLength: 191
+        search:
+          type: 'string'
+          minLength: 1
+          maxLength: 191
+        cursor:
+          type: 'string'
+          minLength: 1
+          maxLength: 191
+        limit:
+          type: 'integer'
+          minimum: 1
+          maximum: 200
+      required:
+        - 'subject_ref'
+    output:
+      type: 'object'
+      additionalProperties: false
+      properties:
+        scopes:
+          type: 'array'
+          items:
+            type: 'object'
+            additionalProperties: true
+            properties:
+              scope_ref:
+                type: 'string'
+                pattern: '^(site|organization|space):[a-z0-9][a-z0-9_-]{0,62}$'
+                maxLength: 80
+              kind:
+                type: 'string'
+                enum:
+                  - 'site'
+                  - 'organization'
+                  - 'space'
+              name:
+                type: 'string'
+                minLength: 1
+                maxLength: 190
+              parent_scope_ref:
+                type: 'string'
+                pattern: '^(site|organization|space):[a-z0-9][a-z0-9_-]{0,62}$'
+                maxLength: 80
+              status:
+                type: 'string'
+                enum:
+                  - 'active'
+                  - 'archived'
+              legacy_ref:
+                type: 'string'
+                minLength: 1
+                maxLength: 128
+              reading:
+                type: 'string'
+                enum:
+                  - 'public'
+                  - 'signed_in'
+                  - 'members'
+              profile:
+                type: 'string'
+                minLength: 1
+                maxLength: 64
+            required: []
+        next_cursor:
+          type: 'string'
+          minLength: 1
+          maxLength: 191
+        total:
+          type: 'integer'
+          minimum: 0
+      required:
+        - 'scopes'
+        - 'total'
+
+  - name: 'core.scope.default.read'
+    execution_mode: 'sync'
+    risk: 'read'
+    reversible: true
+    access_scope: 'core.scope.read'
+    transports:
+      - 'local'
+    input:
+      type: 'object'
+      additionalProperties: false
+      properties:
+        subject_ref:
+          type: 'string'
+          minLength: 1
+          maxLength: 191
+      required:
+        - 'subject_ref'
+    output:
+      type: 'object'
+      additionalProperties: false
+      properties:
+        scope:
+          type: 'object'
+          additionalProperties: true
+          properties:
+            scope_ref:
+              type: 'string'
+              pattern: '^(site|organization|space):[a-z0-9][a-z0-9_-]{0,62}$'
+              maxLength: 80
+            kind:
+              type: 'string'
+              enum:
+                - 'site'
+                - 'organization'
+                - 'space'
+            name:
+              type: 'string'
+              minLength: 1
+              maxLength: 190
+            parent_scope_ref:
+              type: 'string'
+              pattern: '^(site|organization|space):[a-z0-9][a-z0-9_-]{0,62}$'
+              maxLength: 80
+            status:
+              type: 'string'
+              enum:
+                - 'active'
+                - 'archived'
+            legacy_ref:
+              type: 'string'
+              minLength: 1
+              maxLength: 128
+            reading:
+              type: 'string'
+              enum:
+                - 'public'
+                - 'signed_in'
+                - 'members'
+            profile:
+              type: 'string'
+              minLength: 1
+              maxLength: 64
+          required: []
+      required: []
+
+  - name: 'core.scope.default.set'
+    execution_mode: 'sync'
+    risk: 'change'
+    reversible: true
+    access_scope: 'core.scope.manage'
+    audit_event: 'core.scope.default.changed'
+    idempotency_key: 'subject_ref'
+    transactional: true
+    transports:
+      - 'local'
+    input:
+      type: 'object'
+      additionalProperties: false
+      properties:
+        scope_ref:
+          type: 'string'
+          pattern: '^(site|organization|space):[a-z0-9][a-z0-9_-]{0,62}$'
+          maxLength: 80
+        subject_ref:
+          type: 'string'
+          minLength: 1
+          maxLength: 191
+      required:
+        - 'scope_ref'
+        - 'subject_ref'
+    output:
+      type: 'object'
+      additionalProperties: false
+      properties:
+        subject_ref:
+          type: 'string'
+          minLength: 1
+          maxLength: 191
+        scope:
+          type: 'object'
+          additionalProperties: true
+          properties:
+            scope_ref:
+              type: 'string'
+              pattern: '^(site|organization|space):[a-z0-9][a-z0-9_-]{0,62}$'
+              maxLength: 80
+            kind:
+              type: 'string'
+              enum:
+                - 'site'
+                - 'organization'
+                - 'space'
+            name:
+              type: 'string'
+              minLength: 1
+              maxLength: 190
+            parent_scope_ref:
+              type: 'string'
+              pattern: '^(site|organization|space):[a-z0-9][a-z0-9_-]{0,62}$'
+              maxLength: 80
+            status:
+              type: 'string'
+              enum:
+                - 'active'
+                - 'archived'
+            legacy_ref:
+              type: 'string'
+              minLength: 1
+              maxLength: 128
+            reading:
+              type: 'string'
+              enum:
+                - 'public'
+                - 'signed_in'
+                - 'members'
+            profile:
+              type: 'string'
+              minLength: 1
+              maxLength: 64
+          required: []
+      required:
+        - 'subject_ref'
+    receipt:
+      type: 'object'
+      additionalProperties: true
+      properties:
+        operation:
+          type: 'string'
+          minLength: 1
+          maxLength: 120
+        target_ref:
+          type: 'string'
+          minLength: 1
+          maxLength: 190
+        change:
+          type: 'string'
+          minLength: 1
+          maxLength: 190
+      required:
+        - 'operation'
+        - 'change'
+
+  - name: 'core.scope.resource.bind'
+    execution_mode: 'sync'
+    risk: 'change'
+    reversible: false
+    access_scope: 'core.scope.manage'
+    audit_event: 'core.scope.resource.bound'
+    idempotency_key: 'resource_ref'
+    transactional: true
+    transports:
+      - 'local'
+    input:
+      type: 'object'
+      additionalProperties: false
+      properties:
+        scope_ref:
+          type: 'string'
+          pattern: '^(site|organization|space):[a-z0-9][a-z0-9_-]{0,62}$'
+          maxLength: 80
+        resource_type:
+          type: 'string'
+          pattern: '^[a-z][a-z0-9_.]{1,63}$'
+          maxLength: 64
+        resource_ref:
+          type: 'string'
+          minLength: 1
+          maxLength: 191
+      required:
+        - 'scope_ref'
+        - 'resource_type'
+        - 'resource_ref'
+    output:
+      type: 'object'
+      additionalProperties: false
+      properties:
+        resource_type:
+          type: 'string'
+          pattern: '^[a-z][a-z0-9_.]{1,63}$'
+          maxLength: 64
+        resource_ref:
+          type: 'string'
+          minLength: 1
+          maxLength: 191
+        scope:
+          type: 'object'
+          additionalProperties: true
+          properties:
+            scope_ref:
+              type: 'string'
+              pattern: '^(site|organization|space):[a-z0-9][a-z0-9_-]{0,62}$'
+              maxLength: 80
+            kind:
+              type: 'string'
+              enum:
+                - 'site'
+                - 'organization'
+                - 'space'
+            name:
+              type: 'string'
+              minLength: 1
+              maxLength: 190
+            parent_scope_ref:
+              type: 'string'
+              pattern: '^(site|organization|space):[a-z0-9][a-z0-9_-]{0,62}$'
+              maxLength: 80
+            status:
+              type: 'string'
+              enum:
+                - 'active'
+                - 'archived'
+            legacy_ref:
+              type: 'string'
+              minLength: 1
+              maxLength: 128
+            reading:
+              type: 'string'
+              enum:
+                - 'public'
+                - 'signed_in'
+                - 'members'
+            profile:
+              type: 'string'
+              minLength: 1
+              maxLength: 64
+          required: []
+      required:
+        - 'resource_type'
+        - 'resource_ref'
+    receipt:
+      type: 'object'
+      additionalProperties: true
+      properties:
+        operation:
+          type: 'string'
+          minLength: 1
+          maxLength: 120
+        target_ref:
+          type: 'string'
+          minLength: 1
+          maxLength: 190
+        change:
+          type: 'string'
+          minLength: 1
+          maxLength: 190
+      required:
+        - 'operation'
+        - 'change'
+
+  - name: 'core.scope.resource.locate'
+    execution_mode: 'sync'
+    risk: 'read'
+    reversible: true
+    access_scope: 'core.scope.read'
+    transports:
+      - 'local'
+    input:
+      type: 'object'
+      additionalProperties: false
+      properties:
+        resource_type:
+          type: 'string'
+          pattern: '^[a-z][a-z0-9_.]{1,63}$'
+          maxLength: 64
+        resource_ref:
+          type: 'string'
+          minLength: 1
+          maxLength: 191
+        scope_ref:
+          type: 'string'
+          pattern: '^(site|organization|space):[a-z0-9][a-z0-9_-]{0,62}$'
+          maxLength: 80
+        cursor:
+          type: 'string'
+          minLength: 1
+          maxLength: 191
+        limit:
+          type: 'integer'
+          minimum: 1
+          maximum: 200
+      required:
+        - 'resource_type'
+    output:
+      type: 'object'
+      additionalProperties: false
+      properties:
+        resource_type:
+          type: 'string'
+          pattern: '^[a-z][a-z0-9_.]{1,63}$'
+          maxLength: 64
+        resource_ref:
+          type: 'string'
+          minLength: 1
+          maxLength: 191
+        scope_ref:
+          type: 'string'
+          pattern: '^(site|organization|space):[a-z0-9][a-z0-9_-]{0,62}$'
+          maxLength: 80
+        scope:
+          type: 'object'
+          additionalProperties: true
+          properties:
+            scope_ref:
+              type: 'string'
+              pattern: '^(site|organization|space):[a-z0-9][a-z0-9_-]{0,62}$'
+              maxLength: 80
+            kind:
+              type: 'string'
+              enum:
+                - 'site'
+                - 'organization'
+                - 'space'
+            name:
+              type: 'string'
+              minLength: 1
+              maxLength: 190
+            parent_scope_ref:
+              type: 'string'
+              pattern: '^(site|organization|space):[a-z0-9][a-z0-9_-]{0,62}$'
+              maxLength: 80
+            status:
+              type: 'string'
+              enum:
+                - 'active'
+                - 'archived'
+            legacy_ref:
+              type: 'string'
+              minLength: 1
+              maxLength: 128
+            reading:
+              type: 'string'
+              enum:
+                - 'public'
+                - 'signed_in'
+                - 'members'
+            profile:
+              type: 'string'
+              minLength: 1
+              maxLength: 64
+          required: []
+        belongs:
+          type: 'boolean'
+        resource_refs:
+          type: 'array'
+          items:
+            type: 'string'
+            minLength: 1
+            maxLength: 191
+        next_cursor:
+          type: 'string'
+          minLength: 1
+          maxLength: 191
+      required:
+        - 'resource_type'
+
+  - name: 'core.scope.legacy_alias.resolve'
+    execution_mode: 'sync'
+    risk: 'read'
+    reversible: true
+    access_scope: 'core.scope.read'
+    transports:
+      - 'local'
+    input:
+      type: 'object'
+      additionalProperties: false
+      properties:
+        legacy_ref:
+          type: 'string'
+          minLength: 1
+          maxLength: 128
+      required:
+        - 'legacy_ref'
+    output:
+      type: 'object'
+      additionalProperties: false
+      properties:
+        resolved:
+          type: 'boolean'
+        scope:
+          type: 'object'
+          additionalProperties: true
+          properties:
+            scope_ref:
+              type: 'string'
+              pattern: '^(site|organization|space):[a-z0-9][a-z0-9_-]{0,62}$'
+              maxLength: 80
+            kind:
+              type: 'string'
+              enum:
+                - 'site'
+                - 'organization'
+                - 'space'
+            name:
+              type: 'string'
+              minLength: 1
+              maxLength: 190
+            parent_scope_ref:
+              type: 'string'
+              pattern: '^(site|organization|space):[a-z0-9][a-z0-9_-]{0,62}$'
+              maxLength: 80
+            status:
+              type: 'string'
+              enum:
+                - 'active'
+                - 'archived'
+            legacy_ref:
+              type: 'string'
+              minLength: 1
+              maxLength: 128
+            reading:
+              type: 'string'
+              enum:
+                - 'public'
+                - 'signed_in'
+                - 'members'
+            profile:
+              type: 'string'
+              minLength: 1
+              maxLength: 64
+          required: []
+      required:
+        - 'resolved'
+
+  - name: 'core.site_languages.explain'
+    execution_mode: 'sync'
+    risk: 'read'
+    reversible: true
+    access_scope: 'core.scope.read'
+    transports:
+      - 'local'
+    input:
+      type: 'object'
+      additionalProperties: false
+      properties:
+        site_ref:
+          type: 'string'
+          pattern: '^site:[a-z0-9][a-z0-9_-]{0,62}$'
+          maxLength: 80
+      required: []
+    output:
+      type: 'object'
+      additionalProperties: false
+      properties:
+        site_ref:
+          type: 'string'
+          pattern: '^site:[a-z0-9][a-z0-9_-]{0,62}$'
+          maxLength: 80
+        source:
+          type: 'string'
+          enum:
+            - 'configuration'
+            - 'site_settings'
+        main:
+          type: 'string'
+          minLength: 1
+          maxLength: 16
+        main_in_folder:
+          type: 'boolean'
+        structure:
+          type: 'string'
+          enum:
+            - 'common'
+            - 'own'
+        languages:
+          type: 'array'
+          items:
+            type: 'object'
+            additionalProperties: false
+            properties:
+              code:
+                type: 'string'
+                minLength: 1
+                maxLength: 16
+              main:
+                type: 'boolean'
+              folder:
+                type: 'string'
+                maxLength: 17
+            required:
+              - 'code'
+              - 'main'
+              - 'folder'
+      required:
+        - 'site_ref'
+        - 'source'
+        - 'main'
+        - 'main_in_folder'
+        - 'structure'
+        - 'languages'
+
+  - name: 'core.site_scenario.list'
+    execution_mode: 'sync'
+    risk: 'read'
+    reversible: true
+    access_scope: 'core.solution.read'
+    transports:
+      - 'local'
+    input:
+      type: 'object'
+      additionalProperties: false
+      properties: {}
+      required: []
+    output:
+      type: 'object'
+      additionalProperties: false
+      properties:
+        scenarios:
+          type: 'array'
+          items:
+            type: 'object'
+            additionalProperties: false
+            properties:
+              scenario_id:
+                type: 'string'
+                minLength: 1
+                maxLength: 64
+              title:
+                type: 'string'
+                minLength: 1
+                maxLength: 191
+              description:
+                type: 'string'
+                minLength: 1
+                maxLength: 191
+              capabilities:
+                type: 'array'
+                items:
+                  type: 'string'
+                  minLength: 1
+                  maxLength: 191
+              settings:
+                type: 'array'
+                items:
+                  type: 'string'
+                  minLength: 1
+                  maxLength: 191
+              sitepack:
+                type: 'boolean'
+              position:
+                type: 'integer'
+              source:
+                type: 'string'
+                maxLength: 191
+            required:
+              - 'scenario_id'
+              - 'capabilities'
+              - 'settings'
+              - 'sitepack'
+      required:
+        - 'scenarios'
+
+  - name: 'core.product_feature_set.resolve'
+    execution_mode: 'sync'
+    risk: 'read'
+    reversible: true
+    access_scope: 'core.solution.read'
+    transports:
+      - 'local'
+    input:
+      type: 'object'
+      additionalProperties: false
+      properties:
+        feature:
+          type: 'string'
+          minLength: 1
+          maxLength: 191
+      required: []
+    output:
+      type: 'object'
+      additionalProperties: false
+      properties:
+        chosen:
+          type: 'boolean'
+        enabled:
+          type: 'array'
+          items:
+            type: 'string'
+            minLength: 1
+            maxLength: 191
+        features:
+          type: 'array'
+          items:
+            type: 'object'
+            additionalProperties: false
+            properties:
+              name:
+                type: 'string'
+                minLength: 1
+                maxLength: 191
+              package:
+                type: 'string'
+                minLength: 1
+                maxLength: 191
+              on:
+                type: 'boolean'
+              requires:
+                type: 'array'
+                items:
+                  type: 'string'
+                  minLength: 1
+                  maxLength: 191
+            required:
+              - 'name'
+              - 'package'
+              - 'on'
+              - 'requires'
+        feature:
+          type: 'string'
+          minLength: 1
+          maxLength: 191
+        on:
+          type: 'boolean'
+      required:
+        - 'chosen'
+        - 'enabled'
+        - 'features'
+
+  - name: 'core.product_feature_set.validate'
+    execution_mode: 'sync'
+    risk: 'read'
+    reversible: true
+    access_scope: 'core.solution.read'
+    transports:
+      - 'local'
+    input:
+      type: 'object'
+      additionalProperties: false
+      properties: {}
+      required: []
+    output:
+      type: 'object'
+      additionalProperties: false
+      properties:
+        valid:
+          type: 'boolean'
+        problem:
+          type: 'string'
+          minLength: 1
+          maxLength: 400
+      required:
+        - 'valid'
