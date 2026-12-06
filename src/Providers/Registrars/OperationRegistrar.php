@@ -6,6 +6,7 @@ namespace Larena\Core\Providers\Registrars;
 
 use Illuminate\Contracts\Foundation\Application;
 use Larena\Core\Contracts\ConfirmationPolicy;
+use Larena\Core\Contracts\NodeTrustVerifier;
 use Larena\Core\Contracts\OperationRegistry;
 use Larena\Core\Contracts\OperationRuntime;
 use Larena\Core\Contracts\TopologyBinding;
@@ -38,6 +39,7 @@ use Larena\Core\Runtime\ResolvingTransportResolver;
 use Larena\Core\Runtime\RiskClassConfirmationPolicy;
 use Larena\Core\Runtime\ScopeOperationHandlers;
 use Larena\Core\Runtime\SolutionOperationHandlers;
+use Larena\Core\Runtime\TransportOperationHandlers;
 use Larena\Core\Runtime\StaticTopologyBinding;
 use Larena\Core\Scope\DatabaseScopeRegistry;
 
@@ -87,6 +89,11 @@ final class OperationRegistrar
                 static fn (): string => $app->make(SiteResolver::class)->defaultSite()->toString(),
             ));
             $catalog->register('core.handler.feature_set', static fn (): FeatureSetOperationHandlers => new FeatureSetOperationHandlers($app->make(FeatureSet::class)));
+            // Resolving a transport and checking a node's trust: the node trust verifier is optional, as for the resolver.
+            $catalog->register('core.handler.transport', static fn (): TransportOperationHandlers => new TransportOperationHandlers(
+                $app->make(TransportResolver::class),
+                $app->bound(NodeTrustVerifier::class) ? $app->make(NodeTrustVerifier::class) : null,
+            ));
 
             return $catalog;
         });

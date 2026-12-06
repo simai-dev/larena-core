@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/support/own-sources.php';
+
 $packageRoot = dirname(__DIR__);
 $entryAppRoot = getenv('LARENA_ENTRY_APP_ROOT');
 
@@ -18,6 +20,8 @@ if (is_string($entryAppRoot) && $entryAppRoot !== '') {
 foreach (array_unique($candidates) as $autoload) {
     if (is_file($autoload)) {
         require_once $autoload;
+        larena_core_prefer_own_sources();
+        larena_core_assert_own_sources(\Larena\Core\Registry\DeclaredOperationRegistry::class);
 
         return;
     }

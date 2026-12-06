@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use Composer\Autoload\ClassLoader;
 
+require_once __DIR__ . '/own-sources.php';
+
 /**
  * The HTTP request, response and cache classes the site middleware tests need. The package vendor tree carries the
  * database and console parts of Laravel only, so the entry application's tree fills the gaps; the package's own
@@ -31,6 +33,7 @@ function larena_core_require_http_runtime(): void
                 $own->unregister();
                 $own->register(true);
             }
+            larena_core_prefer_own_sources();
 
             return;
         }
