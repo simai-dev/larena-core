@@ -152,6 +152,19 @@ try {
         'gzip that never started keeps the bare code',
     );
     archiveAssert(!is_file($gzipTarget), 'gzip that never started leaves no target');
+
+    // A reproducible archive (files dated 1970) unpacks with the time of publication: a web server can date them.
+    $dated = $root . '/dated.js';
+    file_put_contents($dated, 'export {};');
+    touch($dated, 0);
+    $datedTar = $root . '/dated.tar';
+    exec('tar -cf ' . escapeshellarg($datedTar) . ' -C ' . escapeshellarg($root) . ' dated.js', $ignored, $tarCode);
+    archiveAssert($tarCode === 0, 'a test archive is made');
+    unlink($dated);
+    $before = time() - 5;
+    (new GitTreeArchive())->extractArchive($datedTar, $root);
+    clearstatcache();
+    archiveAssert(is_file($dated) && filemtime($dated) >= $before, 'unpacked files carry the time of publication, not 1970');
 } finally {
     putenv('GIT_INDEX_FILE');
     foreach (glob($root . '/*') ?: [] as $file) {
