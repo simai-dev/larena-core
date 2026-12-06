@@ -9,11 +9,15 @@ use Larena\Core\Contracts\OperationDescriptor;
 use Larena\Core\Contracts\OperationProvider;
 use Larena\Core\Exceptions\OperationDeclarationInvalid;
 use Larena\Core\Runtime\EnvironmentOperationHandlers;
+use Larena\Core\Runtime\FeatureSetOperationHandlers;
 use Larena\Core\Runtime\OperationRegistryOperationHandlers;
 use Larena\Core\Runtime\PlaneOperationHandlers;
+use Larena\Core\Runtime\ScopeMembershipOperationHandlers;
 use Larena\Core\Runtime\ScopeOperationHandlers;
+use Larena\Core\Runtime\SiteOperationHandlers;
 use Larena\Core\Runtime\SitePackOperationHandlers;
 use Larena\Core\Runtime\SolutionOperationHandlers;
+use Larena\Core\Runtime\SpaceOperationHandlers;
 use Larena\Core\Runtime\TransportOperationHandlers;
 
 /**
@@ -80,6 +84,10 @@ final class CoreOperationProvider implements OperationProvider
             ...EnvironmentOperationHandlers::descriptors(),
             ...SolutionOperationHandlers::descriptors(),
             ...SitePackOperationHandlers::descriptors(),
+            ...ScopeMembershipOperationHandlers::descriptors(),
+            ...SpaceOperationHandlers::descriptors(),
+            ...SiteOperationHandlers::descriptors(),
+            ...FeatureSetOperationHandlers::descriptors(),
         ];
     }
 
@@ -116,6 +124,22 @@ final class CoreOperationProvider implements OperationProvider
 
         foreach (array_keys(SitePackOperationHandlers::descriptors()) as $name) {
             $refs[$name] = 'core.handler.sitepack';
+        }
+
+        foreach (array_keys(ScopeMembershipOperationHandlers::descriptors()) as $name) {
+            $refs[$name] = 'core.handler.scope_membership';
+        }
+
+        foreach (array_keys(SpaceOperationHandlers::descriptors()) as $name) {
+            $refs[$name] = 'core.handler.space';
+        }
+
+        foreach (array_keys(SiteOperationHandlers::descriptors()) as $name) {
+            $refs[$name] = 'core.handler.site';
+        }
+
+        foreach (array_keys(FeatureSetOperationHandlers::descriptors()) as $name) {
+            $refs[$name] = 'core.handler.feature_set';
         }
 
         return $refs;

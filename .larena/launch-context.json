@@ -235,7 +235,16 @@
     "src/Registry/CoreOperationProvider.php",
     "src/Runtime/SitePackOperationHandlers.php",
     "tests/Unit/DeclaredOperationRegistryTest.php",
-    "tests/Unit/SitePackOperationHandlersTest.php"
+    "tests/Unit/SitePackOperationHandlersTest.php",
+    "src/Runtime/ScopeMembershipOperationHandlers.php",
+    "src/Runtime/SiteOperationHandlers.php",
+    "src/Runtime/FeatureSetOperationHandlers.php",
+    "tests/Unit/ScopeMembershipOperationHandlersTest.php",
+    "tests/Unit/SiteOperationHandlersTest.php",
+    "tests/Unit/DeclaredOperationsThroughRegistryTest.php",
+    "src/Runtime/SpaceOperationHandlers.php",
+    "src/Scope/ScopeAuditEventCatalog.php",
+    "audit.yaml"
   ],
   "forbidden_files": [
     "src/Contracts/OperationDescriptor.php",
