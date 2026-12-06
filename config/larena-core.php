@@ -65,5 +65,7 @@ return [
         'max_json_depth' => env('LARENA_SITEPACK_MAX_JSON_DEPTH', 64),
         'max_expansion_ratio' => env('LARENA_SITEPACK_MAX_EXPANSION_RATIO', 200),
         'max_document_bytes' => env('LARENA_SITEPACK_MAX_DOCUMENT_BYTES', 67_108_864),
+        // The folder core.sitepack.verify_integrity reads archives from; empty = the storage export folder.
+        'directory' => env('LARENA_SITEPACK_DIRECTORY'),
     ],
 ];

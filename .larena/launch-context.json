@@ -231,7 +231,11 @@
     "docs/operations-registry.md",
     "src/Contracts/OperationApproval.php",
     "tests/Unit/ConfirmationReasonTest.php",
-    "src/Contracts/ScopeNames.php"
+    "src/Contracts/ScopeNames.php",
+    "src/Registry/CoreOperationProvider.php",
+    "src/Runtime/SitePackOperationHandlers.php",
+    "tests/Unit/DeclaredOperationRegistryTest.php",
+    "tests/Unit/SitePackOperationHandlersTest.php"
   ],
   "forbidden_files": [
     "src/Contracts/OperationDescriptor.php",
