@@ -18,6 +18,8 @@ use Larena\Core\Registry\PackageDescriptorFileValidator;
 use Larena\Core\Runtime\CatalogOperationHandler;
 use Larena\Core\Runtime\EnvironmentOperationHandlers;
 use Larena\Core\Runtime\LocalTransport;
+use Larena\Core\Runtime\SitePackOperationHandlers;
+use Larena\Core\SitePack\SitePackLimits;
 use Larena\Core\Runtime\OperationHandlerCatalog;
 use Larena\Core\Runtime\OperationRegistryOperationHandlers;
 use Larena\Core\Runtime\PlaneOperationHandlers;
@@ -58,6 +60,10 @@ final class OperationRegistrar
             $catalog->register('core.handler.operation_registry', static fn (): OperationRegistryOperationHandlers => new OperationRegistryOperationHandlers($app->make(OperationRegistry::class)));
             $catalog->register('core.handler.environment', static fn (): EnvironmentOperationHandlers => $app->make(EnvironmentOperationHandlers::class));
             $catalog->register('core.handler.solution', static fn (): SolutionOperationHandlers => $app->make(SolutionOperationHandlers::class));
+            $catalog->register('core.handler.sitepack', static fn (): SitePackOperationHandlers => new SitePackOperationHandlers(
+                $app->make(SitePackLimits::class),
+                self::sitePackDirectory($app),
+            ));
 
             return $catalog;
         });
@@ -86,5 +92,15 @@ final class OperationRegistrar
             $app->make(LocalTransport::class),
             $app->make(TopologyBinding::class),
         ));
+    }
+
+    /** The folder SitePack archives live in: larena-core.sitepack.directory, else the one the storage export writes to. */
+    private static function sitePackDirectory(Application $app): string
+    {
+        $configured = $app['config']->get('larena-core.sitepack.directory');
+
+        return is_string($configured) && $configured !== ''
+            ? $configured
+            : rtrim($app->storagePath(), '/').'/app/private/larena-storage-sitepack';
     }
 }

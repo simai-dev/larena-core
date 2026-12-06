@@ -1954,3 +1954,88 @@ operations:
         - 'conflict_classes'
         - 'offline'
         - 'installs'
+
+  - name: 'core.sitepack.validate'
+    execution_mode: 'sync'
+    risk: 'read'
+    reversible: true
+    access_scope: 'core.solution.read'
+    transports:
+      - 'local'
+    input:
+      type: 'object'
+      additionalProperties: false
+      properties:
+        manifest_json:
+          type: 'string'
+          maxLength: 67108864
+        catalog_json:
+          type: 'string'
+          maxLength: 67108864
+      required:
+        - 'manifest_json'
+        - 'catalog_json'
+    output:
+      type: 'object'
+      additionalProperties: false
+      properties:
+        valid:
+          type: 'boolean'
+        spec_version:
+          type: 'string'
+          maxLength: 32
+        package_id:
+          type: 'string'
+          maxLength: 191
+        created_at:
+          type: 'string'
+          maxLength: 64
+        profiles:
+          type: 'array'
+          items:
+            type: 'string'
+            maxLength: 191
+        artifacts:
+          type: 'integer'
+      required:
+        - 'valid'
+        - 'spec_version'
+        - 'package_id'
+        - 'created_at'
+        - 'profiles'
+        - 'artifacts'
+
+  - name: 'core.sitepack.verify_integrity'
+    execution_mode: 'sync'
+    risk: 'read'
+    reversible: true
+    access_scope: 'core.solution.read'
+    transports:
+      - 'local'
+    input:
+      type: 'object'
+      additionalProperties: false
+      properties:
+        archive:
+          type: 'string'
+          maxLength: 1024
+      required:
+        - 'archive'
+    output:
+      type: 'object'
+      additionalProperties: false
+      properties:
+        intact:
+          type: 'boolean'
+        package_id:
+          type: 'string'
+          maxLength: 191
+        artifacts:
+          type: 'integer'
+        bytes:
+          type: 'integer'
+      required:
+        - 'intact'
+        - 'package_id'
+        - 'artifacts'
+        - 'bytes'

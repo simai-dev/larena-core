@@ -12,6 +12,7 @@ use Larena\Core\Runtime\EnvironmentOperationHandlers;
 use Larena\Core\Runtime\OperationRegistryOperationHandlers;
 use Larena\Core\Runtime\PlaneOperationHandlers;
 use Larena\Core\Runtime\ScopeOperationHandlers;
+use Larena\Core\Runtime\SitePackOperationHandlers;
 use Larena\Core\Runtime\SolutionOperationHandlers;
 use Larena\Core\Runtime\TransportOperationHandlers;
 
@@ -78,6 +79,7 @@ final class CoreOperationProvider implements OperationProvider
             ...TransportOperationHandlers::descriptors(),
             ...EnvironmentOperationHandlers::descriptors(),
             ...SolutionOperationHandlers::descriptors(),
+            ...SitePackOperationHandlers::descriptors(),
         ];
     }
 
@@ -110,6 +112,10 @@ final class CoreOperationProvider implements OperationProvider
 
         foreach (array_keys(SolutionOperationHandlers::descriptors()) as $name) {
             $refs[$name] = 'core.handler.solution';
+        }
+
+        foreach (array_keys(SitePackOperationHandlers::descriptors()) as $name) {
+            $refs[$name] = 'core.handler.sitepack';
         }
 
         return $refs;
