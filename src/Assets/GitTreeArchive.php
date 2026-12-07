@@ -85,7 +85,9 @@ final class GitTreeArchive
 
     public function extractArchive(string $tar, string $destination): void
     {
-        $result = $this->run(['tar', '-xf', $tar, '-C', $destination], self::LONG_TIMEOUT_SECONDS, self::LISTING_LIMIT_BYTES);
+        // `-m`: the files get the time they are published, not the archive's. Reproducible archives say 1970, and a web
+        // server then gives the browser no date to check a cached file against (speed plan, cause Ж).
+        $result = $this->run(['tar', '-xmf', $tar, '-C', $destination], self::LONG_TIMEOUT_SECONDS, self::LISTING_LIMIT_BYTES);
         if (!$result->started) {
             throw new RuntimeException('core_assets_archive_extract_start_failed');
         }
