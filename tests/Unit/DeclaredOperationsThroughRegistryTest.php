@@ -136,8 +136,12 @@ assert($scopes->read(ScopeRef::of(ScopeKind::Site, 'kept'))?->status->value === 
 // means no change, an unknown scope is refused. A space is restored by the same operation.
 $audit->events = [];
 $restored = $ok($run($runtime, 'core.scope.restore', ['scope_ref' => 'site:main']), 'restore');
-assert($restored['scope']['status'] === 'active' && $audited($audit, 'core.scope.restore'));
-assert($ok($run($runtime, 'core.scope.restore', ['scope_ref' => 'site:main']), 'restore again')['scope']['status'] === 'active');
+assert($restored['scope']['status'] === 'active' && $restored['changed'] === true && $audited($audit, 'core.scope.restore'));
+// A repeat: the scope stays active, its row is not touched, and the result says nothing was changed.
+$rowBefore = (array) $connection->table('larena_core_scopes')->where('scope_ref', 'site:main')->first();
+$again = $ok($run($runtime, 'core.scope.restore', ['scope_ref' => 'site:main']), 'restore again');
+assert($again['scope']['status'] === 'active' && $again['changed'] === false);
+assert((array) $connection->table('larena_core_scopes')->where('scope_ref', 'site:main')->first() === $rowBefore, 'a repeated restore wrote the scope');
 $refusedRestore = $run($denied, 'core.scope.restore', ['scope_ref' => 'site:old']);
 assert(!$refusedRestore->successful() && $refusedRestore->decision->reasonCode === 'test_access_denied');
 assert($scopes->read(ScopeRef::of(ScopeKind::Site, 'old'))?->status->value === 'archived', 'a refused restore changes nothing');

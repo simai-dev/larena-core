@@ -13,6 +13,7 @@ use Larena\Core\Enums\ScopeKind;
 use Larena\Core\Exceptions\ScopeBoundaryViolation;
 use Larena\Core\Scope\DatabaseScopeRegistry;
 use Larena\Core\Scope\ScopeAuditEventCatalog;
+use Larena\Core\Enums\ScopeStatus;
 use Larena\Core\Scope\ScopeRef;
 
 /**
@@ -166,13 +167,13 @@ final class ScopeOperationHandlers implements OperationHandler
     /** @return array<string, mixed> */
     private function restore(OperationContext $context): array
     {
-        $record = $this->scopes->restore(
-            ScopeRef::parse($this->string($context, 'scope_ref')),
-            $context->actorId,
-            $context->correlationId,
-        );
+        $ref = ScopeRef::parse($this->string($context, 'scope_ref'));
+        // A repeat restores nothing: the scope is active already and its row is not touched. The result says so
+        // (`changed` => false), so the audit of the run does not read as one more restore (coordinator 2026-12-09).
+        $changed = $this->scopes->read($ref)?->status !== ScopeStatus::Active;
+        $record = $this->scopes->restore($ref, $context->actorId, $context->correlationId);
 
-        return ['scope' => $record->toArray()];
+        return ['scope' => $record->toArray(), 'changed' => $changed];
     }
 
     /** @return array<string, mixed> */
