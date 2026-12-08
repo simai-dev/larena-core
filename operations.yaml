@@ -219,7 +219,7 @@ operations:
       properties:
         scope_ref:
           type: 'string'
-          pattern: '^(site|organization):[a-z0-9][a-z0-9_-]{0,62}$'
+          pattern: '^(site|organization|space):[a-z0-9][a-z0-9_-]{0,62}$'
           maxLength: 80
       required:
         - 'scope_ref'
@@ -233,13 +233,14 @@ operations:
           properties:
             scope_ref:
               type: 'string'
-              pattern: '^(site|organization):[a-z0-9][a-z0-9_-]{0,62}$'
+              pattern: '^(site|organization|space):[a-z0-9][a-z0-9_-]{0,62}$'
               maxLength: 80
             kind:
               type: 'string'
               enum:
                 - 'site'
                 - 'organization'
+                - 'space'
             identifier:
               type: 'string'
               minLength: 1
@@ -250,7 +251,7 @@ operations:
               maxLength: 190
             parent_scope_ref:
               type: 'string'
-              pattern: '^(site|organization):[a-z0-9][a-z0-9_-]{0,62}$'
+              pattern: '^(site|organization|space):[a-z0-9][a-z0-9_-]{0,62}$'
               maxLength: 80
             status:
               type: 'string'
