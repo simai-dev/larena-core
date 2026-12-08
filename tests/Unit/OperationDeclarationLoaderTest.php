@@ -20,7 +20,7 @@ foreach ($declarations as $declaration) {
 
 // The kernel operations Batch 1 shipped are all declared.
 foreach ([
-    'core.scope.create', 'core.scope.read', 'core.scope.list', 'core.scope.archive',
+    'core.scope.create', 'core.scope.read', 'core.scope.list', 'core.scope.archive', 'core.scope.restore',
     'core.scope.resolve_ref', 'core.scope.explain',
     'core.plane.create', 'core.plane.archive', 'core.plane.node.create', 'core.plane.node.move',
     'core.plane.node.archive', 'core.plane.membership.assign', 'core.plane.membership.revoke',
@@ -55,6 +55,17 @@ assert($create->allowsTransport(TransportKind::Local));
 assert(!$create->allowsTransport(TransportKind::Network));
 assert($create->receiptSchema !== null, 'a mutation must declare its proposal receipt');
 assert($create->schemaRef('input') === 'larena/core:operations.yaml#core.scope.create.input');
+
+// core.scope.restore mirrors core.scope.archive: the same right, risk, transaction and retry key, its own audit event.
+$archive = $byName['core.scope.archive'];
+$restore = $byName['core.scope.restore'];
+assert($restore->riskClass === $archive->riskClass && $restore->riskClass === OperationRiskClass::Change);
+assert($restore->accessScope === $archive->accessScope && $restore->accessScope === 'core.scope.manage');
+assert($restore->reversible === $archive->reversible && $restore->transactional === $archive->transactional);
+assert($restore->idempotencyKey === $archive->idempotencyKey && $restore->idempotencyKey === 'scope_ref');
+assert($restore->auditEvent === 'core.scope.restored' && $archive->auditEvent === 'core.scope.archived');
+assert($restore->allowsTransport(TransportKind::Local) && !$restore->allowsTransport(TransportKind::Network));
+assert($restore->receiptSchema !== null);
 
 $read = $byName['core.scope.read'];
 assert($read->isRead());

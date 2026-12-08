@@ -67,6 +67,16 @@ final class ScopeOperationHandlers implements OperationHandler
                 reversible: true,
             ),
             new OperationDescriptor(
+                name: 'core.scope.restore',
+                executionMode: OperationExecutionMode::Sync,
+                accessScope: 'core.scope.manage',
+                auditEvent: ScopeAuditEventCatalog::RESTORED,
+                idempotencyKey: 'scope_ref',
+                transactional: true,
+                riskClass: OperationRiskClass::Change,
+                reversible: true,
+            ),
+            new OperationDescriptor(
                 name: 'core.scope.resolve_ref',
                 executionMode: OperationExecutionMode::Sync,
                 accessScope: 'core.scope.read',
@@ -97,6 +107,7 @@ final class ScopeOperationHandlers implements OperationHandler
             'core.scope.read' => $this->read($context),
             'core.scope.list' => $this->list($context),
             'core.scope.archive' => $this->archive($context),
+            'core.scope.restore' => $this->restore($context),
             'core.scope.resolve_ref' => $this->resolveRef($context),
             'core.scope.explain' => $this->explain($context),
             default => throw new ScopeBoundaryViolation('unknown_operation', sprintf('Operation "%s" is not a scope operation.', $descriptor->name)),
@@ -144,6 +155,18 @@ final class ScopeOperationHandlers implements OperationHandler
     private function archive(OperationContext $context): array
     {
         $record = $this->scopes->archive(
+            ScopeRef::parse($this->string($context, 'scope_ref')),
+            $context->actorId,
+            $context->correlationId,
+        );
+
+        return ['scope' => $record->toArray()];
+    }
+
+    /** @return array<string, mixed> */
+    private function restore(OperationContext $context): array
+    {
+        $record = $this->scopes->restore(
             ScopeRef::parse($this->string($context, 'scope_ref')),
             $context->actorId,
             $context->correlationId,

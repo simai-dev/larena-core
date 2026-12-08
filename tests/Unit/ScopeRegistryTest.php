@@ -79,6 +79,9 @@ assert($scopes->resolve('site:missing') === null);
 assert($scopes->resolve('not a reference') === null);
 assert($scopes->exists('organization:acme'));
 
+$spaceBefore = $scopes->read($space);
+assert($spaceBefore !== null);
+
 // Archive keeps reads and blocks writes bound to the archived scope.
 $archived = $scopes->archive($organization, 'actor:admin', 'corr-2');
 assert($archived->status === ScopeStatus::Archived);
@@ -89,5 +92,29 @@ assert(count($scopes->list(ScopeKind::Organization, true)) === 1);
 $explain = $scopes->explain($organization);
 assert($explain['exists'] === true);
 assert($explain['accepts_write'] === false);
+
+// Restore: the archived scope is active again and takes writes; nothing else about it changed.
+$restored = $scopes->restore($organization, 'actor:admin', 'corr-3');
+assert($restored->status === ScopeStatus::Active && $restored->name === 'Acme' && $restored->correlationId === 'corr-3');
+assert($scopes->read($organization)?->status === ScopeStatus::Active);
+assert(count($scopes->list(ScopeKind::Organization)) === 1);
+assert($scopes->explain($organization)['accepts_write'] === true);
+assert($scopes->requireWritableScope($organization)->ref->equals($organization));
+// Restoring an active scope changes nothing, not even the correlation of its last change.
+assert($scopes->restore($organization, 'actor:admin', 'corr-4')->correlationId === 'corr-3');
+assert($scopes->read($organization)?->correlationId === 'corr-3');
+
+// A space keeps its reading, profile and parent through archive and restore.
+$scopes->archive($space, 'actor:admin');
+assert($scopes->read($space)?->status === ScopeStatus::Archived);
+$spaceRestored = $scopes->restore($space, 'actor:admin');
+assert($spaceRestored->status === ScopeStatus::Active && $spaceRestored->parentRef?->equals($first) === true);
+assert($spaceRestored->reading === $spaceBefore->reading && $spaceRestored->profile === $spaceBefore->profile && $spaceRestored->name === $spaceBefore->name);
+
+// A space restored while its site is archived is active itself; the site stays archived (the space stays behind it).
+$scopes->archive($space, 'actor:admin');
+$scopes->archive($first, 'actor:admin');
+assert($scopes->restore($space, 'actor:admin')->status === ScopeStatus::Active);
+assert($scopes->read($first)?->status === ScopeStatus::Archived);
 
 echo "Scope registry contract passed.\n";

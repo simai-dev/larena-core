@@ -132,6 +132,24 @@ $refused = $run($denied, 'core.scope.archive', ['scope_ref' => 'site:kept']);
 assert(!$refused->successful() && $refused->decision->reasonCode === 'test_access_denied');
 assert($scopes->read(ScopeRef::of(ScopeKind::Site, 'kept'))?->status->value === 'active', 'a refused archive changes nothing');
 
+// core.scope.restore: the archived scope is active again, a repeat changes nothing more, the change is audited, no right
+// means no change, an unknown scope is refused. A space is restored by the same operation.
+$audit->events = [];
+$restored = $ok($run($runtime, 'core.scope.restore', ['scope_ref' => 'site:main']), 'restore');
+assert($restored['scope']['status'] === 'active' && $audited($audit, 'core.scope.restore'));
+assert($ok($run($runtime, 'core.scope.restore', ['scope_ref' => 'site:main']), 'restore again')['scope']['status'] === 'active');
+$refusedRestore = $run($denied, 'core.scope.restore', ['scope_ref' => 'site:old']);
+assert(!$refusedRestore->successful() && $refusedRestore->decision->reasonCode === 'test_access_denied');
+assert($scopes->read(ScopeRef::of(ScopeKind::Site, 'old'))?->status->value === 'archived', 'a refused restore changes nothing');
+$missingRestore = $run($runtime, 'core.scope.restore', ['scope_ref' => 'site:nowhere']);
+assert(!$missingRestore->successful() && $missingRestore->decision->reasonCode === 'handler_failed');
+$scopes->create(ScopeRef::of(ScopeKind::Space, 'handbook'), 'Handbook', 'actor:installer', ScopeRef::of(ScopeKind::Site, 'main'));
+$scopes->archive(ScopeRef::of(ScopeKind::Space, 'handbook'), 'actor:admin');
+$spaceRestored = $ok($run($runtime, 'core.scope.restore', ['scope_ref' => 'space:handbook']), 'restore a space');
+assert($spaceRestored['scope']['status'] === 'active' && $spaceRestored['scope']['kind'] === 'space' && $spaceRestored['scope']['parent_scope_ref'] === 'site:main');
+$describedRestore = $ok($run($runtime, 'core.operation_registry.describe', ['operation' => 'core.scope.restore']), 'describe restore');
+assert($describedRestore['operation']['risk'] === $described['operation']['risk'] && $describedRestore['operation']['access_scope'] === $described['operation']['access_scope']);
+
 // core.scope.explain: kind, parent and status.
 $scopes->create(ScopeRef::of(ScopeKind::Organization, 'acme'), 'Acme', 'actor:installer');
 $scopes->create(ScopeRef::of(ScopeKind::Site, 'shop'), 'Shop', 'actor:installer', ScopeRef::of(ScopeKind::Organization, 'acme'));
