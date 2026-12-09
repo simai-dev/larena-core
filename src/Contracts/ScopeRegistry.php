@@ -32,6 +32,13 @@ interface ScopeRegistry
     public function archive(ScopeRef $ref, string $actorId, ?string $correlationId = null): ScopeRecord;
 
     /**
+     * An archived scope is active again; nothing else about it changes (name, parent, a space's reading and profile,
+     * its planes and memberships stay as archiving left them). Restoring an active scope changes nothing; an unknown
+     * scope is refused. A scope restored under an archived parent is active itself and stays behind its parent.
+     */
+    public function restore(ScopeRef $ref, string $actorId, ?string $correlationId = null): ScopeRecord;
+
+    /**
      * @return array<string, mixed>
      */
     public function explain(ScopeRef $ref): array;

@@ -132,6 +132,50 @@ $refused = $run($denied, 'core.scope.archive', ['scope_ref' => 'site:kept']);
 assert(!$refused->successful() && $refused->decision->reasonCode === 'test_access_denied');
 assert($scopes->read(ScopeRef::of(ScopeKind::Site, 'kept'))?->status->value === 'active', 'a refused archive changes nothing');
 
+// core.scope.restore: the archived scope is active again, a repeat changes nothing more, the change is audited, no right
+// means no change, an unknown scope is refused. A space is restored by the same operation.
+$audit->events = [];
+$restored = $ok($run($runtime, 'core.scope.restore', ['scope_ref' => 'site:main']), 'restore');
+assert($restored['scope']['status'] === 'active' && $restored['changed'] === true && $audited($audit, 'core.scope.restore'));
+// A repeat: the scope stays active, its row is not touched, and the result says nothing was changed.
+$rowBefore = (array) $connection->table('larena_core_scopes')->where('scope_ref', 'site:main')->first();
+$again = $ok($run($runtime, 'core.scope.restore', ['scope_ref' => 'site:main']), 'restore again');
+assert($again['scope']['status'] === 'active' && $again['changed'] === false);
+assert((array) $connection->table('larena_core_scopes')->where('scope_ref', 'site:main')->first() === $rowBefore, 'a repeated restore wrote the scope');
+$refusedRestore = $run($denied, 'core.scope.restore', ['scope_ref' => 'site:old']);
+assert(!$refusedRestore->successful() && $refusedRestore->decision->reasonCode === 'test_access_denied');
+assert($scopes->read(ScopeRef::of(ScopeKind::Site, 'old'))?->status->value === 'archived', 'a refused restore changes nothing');
+$missingRestore = $run($runtime, 'core.scope.restore', ['scope_ref' => 'site:nowhere']);
+assert(!$missingRestore->successful() && $missingRestore->decision->reasonCode === 'handler_failed');
+// A space is archived by core.scope.archive as a site is (Specs core.scope_model): the declared input takes space:,
+// the status changes, the change is audited, a repeat changes nothing more, no right means no change.
+$scopes->create(ScopeRef::of(ScopeKind::Space, 'handbook'), 'Handbook', 'actor:installer', ScopeRef::of(ScopeKind::Site, 'main'));
+foreach (['core.scope.archive', 'core.scope.restore'] as $operation) {
+    $pattern = $registry->describe($operation)->toArray()['input']['properties']['scope_ref']['pattern'];
+    foreach (['site:main', 'organization:acme', 'space:handbook'] as $accepted) {
+        assert(preg_match('/' . $pattern . '/', $accepted) === 1, $operation . ' must take ' . $accepted);
+    }
+    assert(preg_match('/' . $pattern . '/', 'plane:groups') === 0 && preg_match('/' . $pattern . '/', 'space:') === 0);
+}
+$refusedSpace = $run($denied, 'core.scope.archive', ['scope_ref' => 'space:handbook']);
+assert(!$refusedSpace->successful() && $refusedSpace->decision->reasonCode === 'test_access_denied');
+assert($scopes->read(ScopeRef::of(ScopeKind::Space, 'handbook'))?->status->value === 'active', 'a refused archive of a space changes nothing');
+$auditedTimes = static fn (LarenaTestAuditRecorder $audit, string $operation): int => count(array_filter($audit->events, static fn (array $event): bool => $event['operation'] === $operation));
+$archivesAudited = $auditedTimes($audit, 'core.scope.archive');
+$spaceArchived = $ok($run($runtime, 'core.scope.archive', ['scope_ref' => 'space:handbook']), 'archive a space');
+assert($spaceArchived['scope']['status'] === 'archived' && $spaceArchived['scope']['kind'] === 'space' && $spaceArchived['scope']['parent_scope_ref'] === 'site:main');
+assert($auditedTimes($audit, 'core.scope.archive') > $archivesAudited, 'archiving a space is audited');
+assert($ok($run($runtime, 'core.scope.archive', ['scope_ref' => 'space:handbook']), 'archive a space again')['scope']['status'] === 'archived');
+assert($scopes->read(ScopeRef::of(ScopeKind::Site, 'main'))?->status->value === 'active', 'archiving a space leaves its site');
+$refusedSpaceRestore = $run($denied, 'core.scope.restore', ['scope_ref' => 'space:handbook']);
+assert(!$refusedSpaceRestore->successful() && $scopes->read(ScopeRef::of(ScopeKind::Space, 'handbook'))?->status->value === 'archived');
+$restoresAudited = $auditedTimes($audit, 'core.scope.restore');
+$spaceRestored = $ok($run($runtime, 'core.scope.restore', ['scope_ref' => 'space:handbook']), 'restore a space');
+assert($spaceRestored['scope']['status'] === 'active' && $spaceRestored['scope']['kind'] === 'space' && $spaceRestored['scope']['parent_scope_ref'] === 'site:main');
+assert($auditedTimes($audit, 'core.scope.restore') > $restoresAudited, 'restoring a space is audited');
+$describedRestore = $ok($run($runtime, 'core.operation_registry.describe', ['operation' => 'core.scope.restore']), 'describe restore');
+assert($describedRestore['operation']['risk'] === $described['operation']['risk'] && $describedRestore['operation']['access_scope'] === $described['operation']['access_scope']);
+
 // core.scope.explain: kind, parent and status.
 $scopes->create(ScopeRef::of(ScopeKind::Organization, 'acme'), 'Acme', 'actor:installer');
 $scopes->create(ScopeRef::of(ScopeKind::Site, 'shop'), 'Shop', 'actor:installer', ScopeRef::of(ScopeKind::Organization, 'acme'));

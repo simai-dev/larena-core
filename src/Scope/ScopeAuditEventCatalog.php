@@ -12,6 +12,7 @@ final class ScopeAuditEventCatalog
 {
     public const CREATED = 'core.scope.created';
     public const ARCHIVED = 'core.scope.archived';
+    public const RESTORED = 'core.scope.restored';
     public const SPACE_UPDATED = 'core.scope.space.updated';
     public const MEMBERSHIP_ASSIGNED = 'core.scope.membership.assigned';
     public const MEMBERSHIP_REVOKED = 'core.scope.membership.revoked';
@@ -21,6 +22,6 @@ final class ScopeAuditEventCatalog
     /** @return list<string> */
     public static function all(): array
     {
-        return [self::CREATED, self::ARCHIVED, self::SPACE_UPDATED, self::MEMBERSHIP_ASSIGNED, self::MEMBERSHIP_REVOKED, self::DEFAULT_CHANGED, self::RESOURCE_BOUND];
+        return [self::CREATED, self::ARCHIVED, self::RESTORED, self::SPACE_UPDATED, self::MEMBERSHIP_ASSIGNED, self::MEMBERSHIP_REVOKED, self::DEFAULT_CHANGED, self::RESOURCE_BOUND];
     }
 }

@@ -13,6 +13,7 @@ use Larena\Core\Enums\ScopeKind;
 use Larena\Core\Exceptions\ScopeBoundaryViolation;
 use Larena\Core\Scope\DatabaseScopeRegistry;
 use Larena\Core\Scope\ScopeAuditEventCatalog;
+use Larena\Core\Enums\ScopeStatus;
 use Larena\Core\Scope\ScopeRef;
 
 /**
@@ -67,6 +68,16 @@ final class ScopeOperationHandlers implements OperationHandler
                 reversible: true,
             ),
             new OperationDescriptor(
+                name: 'core.scope.restore',
+                executionMode: OperationExecutionMode::Sync,
+                accessScope: 'core.scope.manage',
+                auditEvent: ScopeAuditEventCatalog::RESTORED,
+                idempotencyKey: 'scope_ref',
+                transactional: true,
+                riskClass: OperationRiskClass::Change,
+                reversible: true,
+            ),
+            new OperationDescriptor(
                 name: 'core.scope.resolve_ref',
                 executionMode: OperationExecutionMode::Sync,
                 accessScope: 'core.scope.read',
@@ -97,6 +108,7 @@ final class ScopeOperationHandlers implements OperationHandler
             'core.scope.read' => $this->read($context),
             'core.scope.list' => $this->list($context),
             'core.scope.archive' => $this->archive($context),
+            'core.scope.restore' => $this->restore($context),
             'core.scope.resolve_ref' => $this->resolveRef($context),
             'core.scope.explain' => $this->explain($context),
             default => throw new ScopeBoundaryViolation('unknown_operation', sprintf('Operation "%s" is not a scope operation.', $descriptor->name)),
@@ -150,6 +162,18 @@ final class ScopeOperationHandlers implements OperationHandler
         );
 
         return ['scope' => $record->toArray()];
+    }
+
+    /** @return array<string, mixed> */
+    private function restore(OperationContext $context): array
+    {
+        $ref = ScopeRef::parse($this->string($context, 'scope_ref'));
+        // A repeat restores nothing: the scope is active already and its row is not touched. The result says so
+        // (`changed` => false), so the audit of the run does not read as one more restore (coordinator 2026-12-09).
+        $changed = $this->scopes->read($ref)?->status !== ScopeStatus::Active;
+        $record = $this->scopes->restore($ref, $context->actorId, $context->correlationId);
+
+        return ['scope' => $record->toArray(), 'changed' => $changed];
     }
 
     /** @return array<string, mixed> */

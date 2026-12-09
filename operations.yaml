@@ -219,7 +219,7 @@ operations:
       properties:
         scope_ref:
           type: 'string'
-          pattern: '^(site|organization):[a-z0-9][a-z0-9_-]{0,62}$'
+          pattern: '^(site|organization|space):[a-z0-9][a-z0-9_-]{0,62}$'
           maxLength: 80
       required:
         - 'scope_ref'
@@ -233,13 +233,14 @@ operations:
           properties:
             scope_ref:
               type: 'string'
-              pattern: '^(site|organization):[a-z0-9][a-z0-9_-]{0,62}$'
+              pattern: '^(site|organization|space):[a-z0-9][a-z0-9_-]{0,62}$'
               maxLength: 80
             kind:
               type: 'string'
               enum:
                 - 'site'
                 - 'organization'
+                - 'space'
             identifier:
               type: 'string'
               minLength: 1
@@ -250,7 +251,84 @@ operations:
               maxLength: 190
             parent_scope_ref:
               type: 'string'
-              pattern: '^(site|organization):[a-z0-9][a-z0-9_-]{0,62}$'
+              pattern: '^(site|organization|space):[a-z0-9][a-z0-9_-]{0,62}$'
+              maxLength: 80
+            status:
+              type: 'string'
+              enum:
+                - 'active'
+                - 'archived'
+          required: []
+      required:
+        - 'scope'
+    receipt:
+      type: 'object'
+      additionalProperties: true
+      properties:
+        operation:
+          type: 'string'
+          minLength: 1
+          maxLength: 120
+        target_ref:
+          type: 'string'
+          minLength: 1
+          maxLength: 190
+        change:
+          type: 'string'
+          minLength: 1
+          maxLength: 190
+      required:
+        - 'operation'
+        - 'change'
+  - name: 'core.scope.restore'
+    execution_mode: 'sync'
+    risk: 'change'
+    reversible: true
+    access_scope: 'core.scope.manage'
+    audit_event: 'core.scope.restored'
+    idempotency_key: 'scope_ref'
+    transactional: true
+    transports:
+      - 'local'
+    input:
+      type: 'object'
+      additionalProperties: false
+      properties:
+        scope_ref:
+          type: 'string'
+          pattern: '^(site|organization|space):[a-z0-9][a-z0-9_-]{0,62}$'
+          maxLength: 80
+      required:
+        - 'scope_ref'
+    output:
+      type: 'object'
+      additionalProperties: false
+      properties:
+        scope:
+          type: 'object'
+          additionalProperties: true
+          properties:
+            scope_ref:
+              type: 'string'
+              pattern: '^(site|organization|space):[a-z0-9][a-z0-9_-]{0,62}$'
+              maxLength: 80
+            kind:
+              type: 'string'
+              enum:
+                - 'site'
+                - 'organization'
+                - 'space'
+            identifier:
+              type: 'string'
+              minLength: 1
+              maxLength: 120
+            name:
+              type: 'string'
+              minLength: 1
+              maxLength: 190
+            parent_scope_ref:
+              type: 'string'
+              pattern: '^(site|organization|space):[a-z0-9][a-z0-9_-]{0,62}$'
               maxLength: 80
             status:
               type: 'string'

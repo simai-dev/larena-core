@@ -25,7 +25,7 @@ final class DatabaseScopeRegistry implements ScopeRegistry, ScopeRefResolver, \L
 
     /**
      * Scope rows read in the last second. A list checks the scope of every row; the registry lives as long as the
-     * process (a queue worker runs for hours), so what it read is forgotten after a second, on archiving and on naming
+     * process (a queue worker runs for hours), so what it read is forgotten after a second, on archiving, restoring and naming
      * a legacy alias. A scope not found is never remembered.
      *
      * @var array<string,object>
@@ -136,6 +136,29 @@ final class DatabaseScopeRegistry implements ScopeRegistry, ScopeRefResolver, \L
             $record->createdBy,
             $correlationId ?? $record->correlationId,
         );
+    }
+
+    /** @phpstan-impure */
+    public function restore(ScopeRef $ref, string $actorId, ?string $correlationId = null): ScopeRecord
+    {
+        $record = $this->read($ref);
+        if ($record === null) {
+            throw ScopeBoundaryViolation::unknownScope($ref->toString());
+        }
+        if ($record->status === ScopeStatus::Active) {
+            return $record;
+        }
+
+        $this->connection->table(self::TABLE)
+            ->where('scope_ref', $ref->toString())
+            ->update([
+                'status' => ScopeStatus::Active->value,
+                'correlation_id' => $correlationId ?? $record->correlationId,
+                'updated_at' => $this->now(),
+            ]);
+        $this->rows = [];
+
+        return $this->read($ref) ?? $record;
     }
 
     /** @phpstan-impure */

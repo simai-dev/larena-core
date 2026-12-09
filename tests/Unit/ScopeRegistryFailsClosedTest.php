@@ -59,6 +59,8 @@ larena_core_scope_denied(
 
 // Unknown scopes fail closed on archive and stay explainable.
 larena_core_scope_denied(static fn (): mixed => $scopes->archive(ScopeRef::of(ScopeKind::Site, 'missing'), 'actor:admin'), 'unknown_scope');
+larena_core_scope_denied(static fn (): mixed => $scopes->restore(ScopeRef::of(ScopeKind::Site, 'missing'), 'actor:admin'), 'unknown_scope');
+assert($scopes->read(ScopeRef::of(ScopeKind::Site, 'missing')) === null, 'a refused restore creates nothing');
 $explain = $scopes->explain(ScopeRef::of(ScopeKind::Site, 'missing'));
 assert($explain['exists'] === false && $explain['accepts_write'] === false);
 

@@ -10,6 +10,9 @@ events:
   - type: core.scope.archived
     category: core_scope
     severity: security
+  - type: core.scope.restored
+    category: core_scope
+    severity: security
   - type: core.scope.space.updated
     category: core_scope
     severity: security
