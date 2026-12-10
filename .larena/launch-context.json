@@ -252,7 +252,8 @@
     "src/Runtime/ScopeOperationHandlers.php",
     "tests/Unit/OperationDeclarationLoaderTest.php",
     "tests/Unit/ScopeRegistryFailsClosedTest.php",
-    "tests/Unit/OperationDescriptorRiskClassDefaultTest.php"
+    "tests/Unit/OperationDescriptorRiskClassDefaultTest.php",
+    "tests/Unit/ScopeRegistryRemembersUntilForgetTest.php"
   ],
   "forbidden_files": [
     "src/Contracts/OperationDescriptor.php",
