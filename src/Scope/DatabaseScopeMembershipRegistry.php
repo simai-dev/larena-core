@@ -18,22 +18,19 @@ final class DatabaseScopeMembershipRegistry implements ScopeMembershipRegistry
     private const SUBJECT = '/\A[a-z][a-z0-9_]{0,31}:[A-Za-z0-9_.:-]{1,150}\z/D';
 
     /**
-     * Answers given in the last second: membership by scope and subject, and each subject's default scope. The
-     * registry lives as long as the process, so they are forgotten after a second and on assigning, revoking or
-     * choosing a default.
+     * Answers given since the last forget(): membership by scope and subject, and each subject's default scope. The
+     * registry lives as long as the process: a queue worker forgets before every job and a scheduler before every task
+     * (ScopeModelRegistrar), and assigning, revoking or choosing a default forget at once. No clock: a slow request
+     * crossing a second asked the same question twice.
      *
      * @var array<string,bool|string|null>
      */
     private array $answers = [];
 
-    private int $answeredAt = 0;
-
-    private function fresh(): void
+    /** Forget the answers given so far: the next question asks the database (a new job, task or request). */
+    public function forget(): void
     {
-        if (hrtime(true) - $this->answeredAt > 1_000_000_000) {
-            $this->answers = [];
-            $this->answeredAt = hrtime(true);
-        }
+        $this->answers = [];
     }
 
     public function __construct(
@@ -93,7 +90,6 @@ final class DatabaseScopeMembershipRegistry implements ScopeMembershipRegistry
         $record = $this->scopes->read($scope);
 
         $subjectRef = self::subject($subjectRef);
-        $this->fresh();
 
         return $record !== null && $record->status->acceptsWrite()
             && ($this->answers['member:'.$scope->toString()."\n".$subjectRef] ??= $this->connection->table(self::TABLE)
@@ -145,7 +141,6 @@ final class DatabaseScopeMembershipRegistry implements ScopeMembershipRegistry
     {
         $subjectRef = self::subject($subjectRef);
         $key = 'default:'.$subjectRef;
-        $this->fresh();
         $ref = array_key_exists($key, $this->answers) ? $this->answers[$key]
             : $this->answers[$key] = $this->connection->table(self::DEFAULTS)->where('subject_ref', $subjectRef)->value('scope_ref');
         if (!is_string($ref)) {

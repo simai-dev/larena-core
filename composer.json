@@ -103,6 +103,7 @@
             "@php tests/Unit/SyncOperationRuntimeFailsClosedTest.php",
             "@php tests/Unit/SyncOperationRuntimeTransactionBoundaryTest.php",
             "@php tests/Unit/RuntimeSecurityCompositionTest.php",
+            "@php -d zend.assertions=1 -d assert.exception=1 tests/Unit/ScopeRegistryRemembersUntilForgetTest.php",
             "@php tests/Unit/RuntimeSecurityCompositionFailsClosedTest.php",
             "@php tests/Unit/FoundationPackageSetTest.php",
             "@php tests/Unit/InstallReadinessContractTest.php",

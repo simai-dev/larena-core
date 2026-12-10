@@ -24,15 +24,14 @@ final class DatabaseScopeRegistry implements ScopeRegistry, ScopeRefResolver, \L
     public const LEGACY_PATTERN = '/\\Ascope:[a-z][a-z0-9_.:-]{1,119}\\z/D';
 
     /**
-     * Scope rows read in the last second. A list checks the scope of every row; the registry lives as long as the
-     * process (a queue worker runs for hours), so what it read is forgotten after a second, on archiving, restoring and naming
-     * a legacy alias. A scope not found is never remembered.
+     * Scope rows read since the last forget(). A list checks the scope of every row, so one request or job reads each
+     * scope once. The registry lives as long as the process: a queue worker forgets before every job and a scheduler
+     * before every task (ScopeModelRegistrar), and archiving, restoring and naming a legacy alias forget at once. A scope
+     * not found is never remembered. A clock is not used: a slow request crossing a second read the same scope twice.
      *
      * @var array<string,object>
      */
     private array $rows = [];
-
-    private int $readAt = 0;
 
     public function __construct(private readonly ConnectionInterface $connection)
     {
@@ -315,12 +314,14 @@ final class DatabaseScopeRegistry implements ScopeRegistry, ScopeRefResolver, \L
         return $record;
     }
 
+    /** Forget the scope rows read so far: the next read asks the database (a new job, task or request). */
+    public function forget(): void
+    {
+        $this->rows = [];
+    }
+
     private function row(string $scopeRef): ?object
     {
-        if (hrtime(true) - $this->readAt > 1_000_000_000) {
-            $this->rows = [];
-            $this->readAt = hrtime(true);
-        }
         if (isset($this->rows[$scopeRef])) {
             return $this->rows[$scopeRef];
         }

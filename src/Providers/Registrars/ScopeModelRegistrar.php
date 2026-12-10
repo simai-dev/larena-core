@@ -36,6 +36,20 @@ final class ScopeModelRegistrar
             $app->make(DatabaseScopeRegistry::class),
         ));
         $app->alias(\Larena\Core\Scope\DatabaseScopeMembershipRegistry::class, \Larena\Core\Contracts\ScopeMembershipRegistry::class);
+        // Both remember what they read for the life of the process: a long-running worker or scheduler forgets before each
+        // job and task, so one job never sees what another changed (no clock: a slow request kept its reads).
+        $app->make('events')->listen(
+            // By name: core does not require the queue package; the event fires only where a worker runs.
+            ['Illuminate\\Queue\\Events\\JobProcessing', 'Illuminate\\Console\\Events\\ScheduledTaskStarting'],
+            static function () use ($app): void {
+                if ($app->resolved(DatabaseScopeRegistry::class)) {
+                    $app->make(DatabaseScopeRegistry::class)->forget();
+                }
+                if ($app->resolved(\Larena\Core\Scope\DatabaseScopeMembershipRegistry::class)) {
+                    $app->make(\Larena\Core\Scope\DatabaseScopeMembershipRegistry::class)->forget();
+                }
+            },
+        );
         $app->singleton(\Larena\Core\Scope\DatabaseScopeResourceBindings::class, static fn (Application $app): \Larena\Core\Scope\DatabaseScopeResourceBindings => new \Larena\Core\Scope\DatabaseScopeResourceBindings(
             $app->make(DatabaseManager::class)->connection(),
             $app->make(DatabaseScopeRegistry::class),
