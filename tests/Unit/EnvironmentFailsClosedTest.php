@@ -80,8 +80,7 @@ environment_assert($typed->presence(EnvironmentCapability::Redis) === $stringly-
 // fact, which is what makes the fingerprint worth comparing.
 $ordinary = DeclaredEnvironmentProfile::ordinaryHosting();
 $snapshot = $ordinary->toArray();
-$ordinary->verify('acme/anything', EnvironmentCapability::cases());
-$ordinary->states();
-environment_assert($ordinary->toArray() === $snapshot, 'reading a profile does not change it');
+$read = [$ordinary->verify('acme/anything', EnvironmentCapability::cases()), $ordinary->states()];
+environment_assert($read[1] !== [] && $ordinary->toArray() === $snapshot, 'reading a profile does not change it');
 
 echo "Environment profile fail-closed boundaries passed.\n";
