@@ -253,7 +253,10 @@
     "tests/Unit/OperationDeclarationLoaderTest.php",
     "tests/Unit/ScopeRegistryFailsClosedTest.php",
     "tests/Unit/OperationDescriptorRiskClassDefaultTest.php",
-    "tests/Unit/ScopeRegistryRemembersUntilForgetTest.php"
+    "tests/Unit/ScopeRegistryRemembersUntilForgetTest.php",
+    "src/Enums/TransportKind.php",
+    "tests/Unit/EnvironmentFailsClosedTest.php",
+    "tests/Unit/OperationDeclarationLoaderFailsClosedTest.php"
   ],
   "forbidden_files": [
     "src/Contracts/OperationDescriptor.php",
