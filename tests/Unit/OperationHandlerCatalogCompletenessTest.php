@@ -6,10 +6,9 @@ require_once __DIR__.'/../bootstrap.php';
 require_once __DIR__.'/../support/operation-registry-fixtures.php';
 require_once __DIR__.'/../support/http-runtime.php';
 
-// The package vendor tree carries no illuminate/foundation; the entry application's tree supplies it, as for HTTP.
-if (!class_exists(\Illuminate\Foundation\Application::class)) {
-    larena_core_require_http_runtime();
-}
+// The package vendor tree carries no illuminate/foundation (a fresh install has illuminate/http, so asking for HTTP alone
+// loaded nothing); the entry application's tree supplies the application and its config, as it does HTTP.
+larena_core_require_http_runtime([\Illuminate\Foundation\Application::class, \Illuminate\Config\Repository::class]);
 
 use Illuminate\Config\Repository;
 use Illuminate\Foundation\Application;
