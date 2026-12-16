@@ -121,4 +121,17 @@ try {
     assert($rejection->reasonCode === 'unreadable_file');
 }
 
+
+// The channels of an operation (owner 2026-12-09, core.operation_transport): rest, mcp and queue are channels a
+// package lists beside local; with none listed an operation is local only, closed outward.
+$channels = $valid;
+$channels['operations'][0]['transports'] = ['local', 'rest', 'mcp', 'queue'];
+$declared = $loader->fromArray($channels, 'fixture.yaml', 'larena/core')[0];
+assert(array_map(static fn (\Larena\Core\Enums\TransportKind $kind): string => $kind->value, $declared->transports) === ['local', 'rest', 'mcp', 'queue']);
+assert($declared->allowsTransport(\Larena\Core\Enums\TransportKind::Rest) && \Larena\Core\Enums\TransportKind::Rest->isOutward() && \Larena\Core\Enums\TransportKind::Mcp->isOutward());
+assert(! \Larena\Core\Enums\TransportKind::Queue->isOutward() && ! \Larena\Core\Enums\TransportKind::Local->isOutward() && ! \Larena\Core\Enums\TransportKind::Network->isOutward());
+$closed = $loader->fromArray($valid, 'fixture.yaml', 'larena/core')[0];
+assert(! $closed->allowsTransport(\Larena\Core\Enums\TransportKind::Rest), 'no transports listed: local only, closed outward');
+larena_reject($loader, array_replace_recursive($valid, ['operations' => [['transports' => ['REST']]]]), 'unknown_transport');
+
 echo "Operation declaration rejection passed.\n";
