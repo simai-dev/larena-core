@@ -68,7 +68,9 @@ final class CommittedEvents
 
     private static function report(Throwable $exception): void
     {
-        if (function_exists('report')) {
+        // Reporting must not throw in place of the failure it reports: outside a booted application (a package test
+        // with laravel/framework installed) `report()` exists but no exception handler is bound.
+        if (function_exists('report') && Container::getInstance()->bound(\Illuminate\Contracts\Debug\ExceptionHandler::class)) {
             report($exception);
         }
     }
