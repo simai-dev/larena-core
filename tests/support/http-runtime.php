@@ -7,13 +7,17 @@ use Composer\Autoload\ClassLoader;
 require_once __DIR__ . '/own-sources.php';
 
 /**
- * The HTTP request, response and cache classes the site middleware tests need. The package vendor tree carries the
- * database and console parts of Laravel only, so the entry application's tree fills the gaps; the package's own
+ * The Laravel classes a test needs beyond the package vendor tree: by default the HTTP request, response and cache
+ * classes of the site middleware tests; a test that builds the application names illuminate/foundation's classes. The
+ * package tree carries the parts of Laravel it requires (a fresh install has illuminate/http and illuminate/cache, but
+ * never illuminate/foundation), so the entry application's tree fills only the gaps the test names; the package's own
  * loader stays first, so every class it has still comes from it.
+ *
+ * @param list<class-string> $classes
  */
-function larena_core_require_http_runtime(): void
+function larena_core_require_http_runtime(array $classes = [\Illuminate\Http\Request::class, \Illuminate\Cache\Repository::class]): void
 {
-    if (class_exists(\Illuminate\Http\Request::class) && class_exists(\Illuminate\Cache\Repository::class)) {
+    if (larena_core_missing_classes($classes) === []) {
         return;
     }
     $packageRoot = dirname(__DIR__, 2);
@@ -34,11 +38,25 @@ function larena_core_require_http_runtime(): void
                 $own->register(true);
             }
             larena_core_prefer_own_sources();
-
-            return;
+            if (larena_core_missing_classes($classes) === []) {
+                return;
+            }
         }
     }
 
-    fwrite(STDERR, "The site middleware tests need illuminate/http and illuminate/cache: install the entry app or set LARENA_ENTRY_APP_ROOT.\n");
+    fwrite(STDERR, 'This test needs '.implode(', ', larena_core_missing_classes($classes)).": install the entry app or set LARENA_ENTRY_APP_ROOT.\n");
     exit(1);
+}
+
+/**
+ * The classes no registered autoloader finds yet; the answer changes once another loader is registered.
+ *
+ * @phpstan-impure
+ *
+ * @param list<class-string> $classes
+ * @return list<class-string>
+ */
+function larena_core_missing_classes(array $classes): array
+{
+    return array_values(array_filter($classes, static fn (string $class): bool => !class_exists($class)));
 }
