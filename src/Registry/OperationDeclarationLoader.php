@@ -40,7 +40,7 @@ final class OperationDeclarationLoader
 
     private const SCHEMA_FIELDS = [
         'type', 'properties', 'required', 'additionalProperties', 'items', 'enum',
-        'minLength', 'maxLength', 'minimum', 'maximum', 'pattern', 'format',
+        'minLength', 'maxLength', 'minItems', 'maxItems', 'minimum', 'maximum', 'pattern', 'format',
     ];
 
     private const DECLARABLE_EXECUTION_MODES = ['sync', 'queued', 'scheduled'];
@@ -284,6 +284,33 @@ final class OperationDeclarationLoader
             if ($key === 'items' && is_array($value)) {
                 $this->assertSchemaFields($value, $location . '.items');
             }
+        }
+
+        $this->assertListBounds($schema, $location);
+    }
+
+    /**
+     * minItems and maxItems: a whole number from 0 to 1000000, on an array schema only, minItems not above maxItems.
+     *
+     * @param array<array-key, mixed> $schema
+     */
+    private function assertListBounds(array $schema, string $location): void
+    {
+        $types = is_array($schema['type'] ?? null) ? $schema['type'] : [$schema['type'] ?? null];
+        foreach (['minItems', 'maxItems'] as $field) {
+            if (!array_key_exists($field, $schema)) {
+                continue;
+            }
+            if (!in_array('array', $types, true)) {
+                throw new OperationDeclarationInvalid('invalid_schema', $location, $field . ' requires array type');
+            }
+            $bound = $schema[$field];
+            if (!is_int($bound) || $bound < 0 || $bound > 1000000) {
+                throw new OperationDeclarationInvalid('invalid_schema', $location, $field . ' must be an integer between 0 and 1000000');
+            }
+        }
+        if (isset($schema['minItems'], $schema['maxItems']) && $schema['minItems'] > $schema['maxItems']) {
+            throw new OperationDeclarationInvalid('invalid_schema', $location, 'minItems must not exceed maxItems');
         }
     }
 
