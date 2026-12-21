@@ -105,6 +105,43 @@ $unknownSchemaField = $valid;
 $unknownSchemaField['operations'][0]['input']['exclusiveMinimum'] = 1;
 larena_reject($loader, $unknownSchemaField, 'unknown_schema_field');
 
+// minItems and maxItems (coordinator 2026-12-21): a whole number from 0, on an array schema only, minItems not above
+// maxItems; the same rules as larena/rest's api.yaml loader.
+$withList = static function (array $listRules) use ($valid): array {
+    $document = $valid;
+    $document['operations'][0]['input']['properties']['ids'] = ['type' => 'array', 'items' => ['type' => 'integer']] + $listRules;
+
+    return $document;
+};
+foreach ([['maxItems' => 200], ['minItems' => 0], ['minItems' => 1, 'maxItems' => 200], ['minItems' => 3, 'maxItems' => 3]] as $acceptedRules) {
+    $accepted = $loader->fromArray($withList($acceptedRules), 'fixture.yaml', 'larena/core')[0];
+    assert($accepted->inputSchema['properties']['ids'] === ['type' => 'array', 'items' => ['type' => 'integer']] + $acceptedRules);
+}
+$nullableList = $valid;
+$nullableList['operations'][0]['output']['properties']['ids'] = ['type' => ['array', 'null'], 'items' => ['type' => 'integer'], 'maxItems' => 5];
+assert(count($loader->fromArray($nullableList, 'fixture.yaml', 'larena/core')) === 1);
+foreach ([
+    ['maxItems' => -1],
+    ['minItems' => -1],
+    ['maxItems' => '200'],
+    ['maxItems' => 1.5],
+    ['maxItems' => null],
+    ['maxItems' => true],
+    ['maxItems' => 1000001],
+    ['minItems' => 5, 'maxItems' => 4],
+] as $brokenRules) {
+    larena_reject($loader, $withList($brokenRules), 'invalid_schema');
+}
+$notAList = $valid;
+$notAList['operations'][0]['input']['properties']['id']['maxItems'] = 1;
+larena_reject($loader, $notAList, 'invalid_schema');
+$objectBound = $valid;
+$objectBound['operations'][0]['receipt']['minItems'] = 1;
+larena_reject($loader, $objectBound, 'invalid_schema');
+$nestedBound = $withList([]);
+$nestedBound['operations'][0]['input']['properties']['ids']['items']['maxItems'] = 2;
+larena_reject($loader, $nestedBound, 'invalid_schema');
+
 // A list document instead of a mapping. The helper's own signature says mapping,
 // so this one case goes straight to the loader.
 try {
