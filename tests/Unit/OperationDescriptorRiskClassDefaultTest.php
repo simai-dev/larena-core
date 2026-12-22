@@ -44,9 +44,9 @@ assert($bulk->alwaysRequiresConfirmation());
 // Every Batch 1 operation is declared with a scope, a risk class and, for
 // mutations, an audit event and a transaction boundary.
 $descriptors = ScopeOperationHandlers::descriptors() + PlaneOperationHandlers::descriptors();
-// The Batch 1 list was 16; core.scope.restore (Specs core.scope_model, 2026-12-08) is its one addition, the mirror of
-// core.scope.archive, and meets the same rules below.
-assert(count($descriptors) === 17, 'the Batch 1 operation list and core.scope.restore are 17 entries');
+// The Batch 1 list was 16; core.scope.restore (Specs core.scope_model, 2026-12-08) and core.plane.restore are the
+// additions, the mirrors of core.scope.archive and core.plane.archive, and meet the same rules below.
+assert(count($descriptors) === 18, 'the Batch 1 operation list and the two restores are 18 entries');
 
 foreach ($descriptors as $name => $descriptor) {
     assert($descriptor->name === $name);

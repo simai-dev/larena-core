@@ -22,7 +22,7 @@ foreach ($declarations as $declaration) {
 foreach ([
     'core.scope.create', 'core.scope.read', 'core.scope.list', 'core.scope.archive', 'core.scope.restore',
     'core.scope.resolve_ref', 'core.scope.explain',
-    'core.plane.create', 'core.plane.archive', 'core.plane.node.create', 'core.plane.node.move',
+    'core.plane.create', 'core.plane.archive', 'core.plane.restore', 'core.plane.node.create', 'core.plane.node.move',
     'core.plane.node.archive', 'core.plane.membership.assign', 'core.plane.membership.revoke',
     'core.plane.resolve_members', 'core.plane.resolve_ancestry', 'core.plane.explain',
 ] as $expected) {

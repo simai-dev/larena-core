@@ -15,6 +15,7 @@ use Larena\Core\Enums\EnvironmentCapability;
 use Larena\Core\Enums\PlaneKind;
 use Larena\Core\Enums\ScopeKind;
 use Larena\Core\Exceptions\OperationNotRegistered;
+use Larena\Core\Exceptions\ScopeBoundaryViolation;
 use Larena\Core\Plane\DatabaseMembershipResolver;
 use Larena\Core\Plane\DatabasePlaneRegistry;
 use Larena\Core\Registry\CoreOperationProvider;
@@ -214,11 +215,60 @@ assert($nodeArchived['node']['status'] === 'archived' && $audited($audit, 'core.
 assert($planes->readNode($north->nodeId)?->status->value === 'active', 'a node archive does not archive descendants');
 assert(count($ok($run($runtime, 'core.plane.resolve_ancestry', ['node_id' => $north->nodeId]), 'ancestry after')['ancestry']) === 3, 'the ancestry keeps an archived ancestor');
 
+$memberships->assign($north->nodeId, 'user:8', 'actor:admin');
 // core.plane.archive: the status changes, a repeat keeps it, the change is audited.
 $audit->events = [];
 assert($ok($run($runtime, 'core.plane.archive', ['plane_id' => $plane->planeId]), 'plane archive')['plane']['status'] === 'archived');
 assert($ok($run($runtime, 'core.plane.archive', ['plane_id' => $plane->planeId]), 'plane archive again')['plane']['status'] === 'archived');
 assert($audited($audit, 'core.plane.archive'));
+
+// core.plane.restore: the archived plane is active again and audited with the reason given; only the plane changes, so a
+// node archived on its own stays in the archive and memberships are as they were. The declaration is the archive's.
+$ofArchive = $registry->describe('core.plane.archive')->toArray();
+$ofRestore = $registry->describe('core.plane.restore')->toArray();
+foreach (['risk', 'reversible', 'access_scope', 'transactional', 'transports', 'input'] as $same) {
+    assert($ofRestore[$same] === $ofArchive[$same], $same.' of the restore is the one of the archive');
+}
+$statusOf = static fn (): string => (string) $planes->readPlane($plane->planeId)?->status->value;
+$rows = static fn (): array => [
+    array_map(static fn (object $row): array => (array) $row, $connection->table('larena_core_plane_nodes')->orderBy('node_id')->get()->all()),
+    array_map(static fn (object $row): array => (array) $row, $connection->table('larena_core_memberships')->orderBy('membership_id')->get()->all()),
+];
+$rowsBefore = $rows();
+$refusedPlane = $run($denied, 'core.plane.restore', ['plane_id' => $plane->planeId]);
+assert(!$refusedPlane->successful() && $refusedPlane->decision->reasonCode === 'test_access_denied' && $statusOf() === 'archived', 'no right, no restore');
+$proposal = $runtime->propose('core.plane.restore', new OperationContext('actor:admin', 'corr-propose', metadata: ['plane_id' => $plane->planeId]));
+assert($proposal->successful() && $proposal->payload['receipt']['intended_change'] === ['kind' => 'restore_plane', 'plane_id' => $plane->planeId] && $statusOf() === 'archived');
+$audit->events = [];
+$planeRestored = $ok($run($runtime, 'core.plane.restore', ['plane_id' => $plane->planeId]), 'plane restore');
+assert($planeRestored['plane']['status'] === 'active' && $statusOf() === 'active' && $audited($audit, 'core.plane.restore'));
+assert($rows() === $rowsBefore, 'the nodes and memberships are as the archive left them');
+assert($planes->readNode($sales->nodeId)?->status->value === 'archived', 'a node archived on its own stays in the archive');
+// A repeat, a plane that is not there and a plane of an archived scope are refused, never a silent success.
+foreach ([$plane->planeId => 'plane_not_archived', 'site:shop/nowhere' => 'unknown_plane'] as $id => $code) {
+    $repeat = $run($runtime, 'core.plane.restore', ['plane_id' => $id]);
+    assert(!$repeat->successful() && $repeat->decision->reasonCode === 'handler_failed', $id);
+    $said = '';
+    try {
+        $planes->restorePlane($id, 'actor:admin');
+    } catch (ScopeBoundaryViolation $violation) {
+        $said = $violation->reasonCode;
+    }
+    assert($said === $code, $id.': '.$said);
+}
+$ok($run($runtime, 'core.plane.archive', ['plane_id' => $plane->planeId]), 'plane archive for its scope');
+$ok($run($runtime, 'core.scope.archive', ['scope_ref' => 'site:shop']), 'scope archive');
+assert(!$run($runtime, 'core.plane.restore', ['plane_id' => $plane->planeId])->successful() && $statusOf() === 'archived', 'an archived site takes no writes');
+$ok($run($runtime, 'core.scope.restore', ['scope_ref' => 'site:shop']), 'scope restore');
+assert($statusOf() === 'archived', 'a scope brought back does not bring back a plane archived on its own');
+// The key stays the archived plane's: another plane cannot take it.
+$taken = '';
+try {
+    $planes->createPlane(ScopeRef::of(ScopeKind::Site, 'shop'), 'staff', PlaneKind::Tree, 'Other', 'actor:admin');
+} catch (ScopeBoundaryViolation $violation) {
+    $taken = $violation->reasonCode;
+}
+assert($taken === 'duplicate_identity', $taken);
 
 // core.transport.explain: the chosen transport and why; an operation bound to another node is refused with its reason.
 $local = $ok($run($runtime, 'core.transport.explain', ['operation' => 'core.scope.read']), 'transport explain');

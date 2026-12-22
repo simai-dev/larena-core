@@ -88,6 +88,36 @@ final class DatabasePlaneRegistry implements PlaneRegistry
         );
     }
 
+    /**
+     * Brings a plane back from the archive. Its nodes and memberships are as they were: the archive of a plane never
+     * touched them, and a node archived on its own stays archived. A plane that is not archived is refused, so nobody
+     * takes a change that did not happen for one that did. Its key cannot be taken meanwhile: identities are never reused.
+     *
+     * @phpstan-impure
+     */
+    public function restorePlane(string $planeId, string $actorId, ?string $correlationId = null): PlaneRecord
+    {
+        $plane = $this->readPlane($planeId);
+        if ($plane === null) {
+            throw ScopeBoundaryViolation::unknownPlane($planeId);
+        }
+        $this->scopes->requireWritableScope($plane->scopeRef);
+
+        $restored = $this->connection->table(self::PLANE_TABLE)
+            ->where('plane_id', $planeId)
+            ->where('status', PlaneStatus::Archived->value)
+            ->update([
+                'status' => PlaneStatus::Active->value,
+                'correlation_id' => $correlationId ?? $plane->correlationId,
+                'updated_at' => $this->now(),
+            ]);
+        if ($restored !== 1) {
+            throw ScopeBoundaryViolation::notArchived('plane', $planeId);
+        }
+
+        return $this->readPlane($planeId) ?? throw ScopeBoundaryViolation::unknownPlane($planeId);
+    }
+
     /** @phpstan-impure */
     public function readPlane(string $planeId): ?PlaneRecord
     {
