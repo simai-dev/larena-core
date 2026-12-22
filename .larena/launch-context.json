@@ -256,7 +256,10 @@
     "tests/Unit/ScopeRegistryRemembersUntilForgetTest.php",
     "src/Enums/TransportKind.php",
     "tests/Unit/EnvironmentFailsClosedTest.php",
-    "tests/Unit/OperationDeclarationLoaderFailsClosedTest.php"
+    "tests/Unit/OperationDeclarationLoaderFailsClosedTest.php",
+    "src/Exceptions/ScopeBoundaryViolation.php",
+    "src/Plane/DatabasePlaneRegistry.php",
+    "src/Plane/PlaneAuditEventCatalog.php"
   ],
   "forbidden_files": [
     "src/Contracts/OperationDescriptor.php",

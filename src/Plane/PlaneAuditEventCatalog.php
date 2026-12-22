@@ -11,6 +11,7 @@ final class PlaneAuditEventCatalog
 {
     public const PLANE_CREATED = 'core.plane.created';
     public const PLANE_ARCHIVED = 'core.plane.archived';
+    public const PLANE_RESTORED = 'core.plane.restored';
     public const NODE_CREATED = 'core.plane.node.created';
     public const NODE_MOVED = 'core.plane.node.moved';
     public const NODE_ARCHIVED = 'core.plane.node.archived';
@@ -23,6 +24,7 @@ final class PlaneAuditEventCatalog
         return [
             self::PLANE_CREATED,
             self::PLANE_ARCHIVED,
+            self::PLANE_RESTORED,
             self::NODE_CREATED,
             self::NODE_MOVED,
             self::NODE_ARCHIVED,

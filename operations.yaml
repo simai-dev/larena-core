@@ -609,6 +609,82 @@ operations:
       required:
         - 'operation'
         - 'change'
+  - name: 'core.plane.restore'
+    execution_mode: 'sync'
+    risk: 'change'
+    reversible: true
+    access_scope: 'core.plane.manage'
+    audit_event: 'core.plane.restored'
+    idempotency_key: 'plane_id'
+    transactional: true
+    transports:
+      - 'local'
+    input:
+      type: 'object'
+      additionalProperties: false
+      properties:
+        plane_id:
+          type: 'string'
+          minLength: 1
+          maxLength: 120
+      required:
+        - 'plane_id'
+    output:
+      type: 'object'
+      additionalProperties: false
+      properties:
+        plane:
+          type: 'object'
+          additionalProperties: true
+          properties:
+            plane_id:
+              type: 'string'
+              minLength: 1
+              maxLength: 120
+            scope_ref:
+              type: 'string'
+              pattern: '^(site|organization):[a-z0-9][a-z0-9_-]{0,62}$'
+              maxLength: 80
+            plane_key:
+              type: 'string'
+              minLength: 1
+              maxLength: 120
+            kind:
+              type: 'string'
+              enum:
+                - 'tree'
+                - 'flat'
+            name:
+              type: 'string'
+              minLength: 1
+              maxLength: 190
+            status:
+              type: 'string'
+              enum:
+                - 'active'
+                - 'archived'
+          required: []
+      required:
+        - 'plane'
+    receipt:
+      type: 'object'
+      additionalProperties: true
+      properties:
+        operation:
+          type: 'string'
+          minLength: 1
+          maxLength: 120
+        target_ref:
+          type: 'string'
+          minLength: 1
+          maxLength: 190
+        change:
+          type: 'string'
+          minLength: 1
+          maxLength: 190
+      required:
+        - 'operation'
+        - 'change'
   - name: 'core.plane.node.create'
     execution_mode: 'sync'
     risk: 'change'

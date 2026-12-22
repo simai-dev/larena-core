@@ -34,6 +34,9 @@ events:
   - type: core.plane.archived
     category: core_plane
     severity: security
+  - type: core.plane.restored
+    category: core_plane
+    severity: security
   - type: core.plane.node.created
     category: core_plane
     severity: security

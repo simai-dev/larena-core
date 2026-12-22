@@ -41,6 +41,11 @@ final class ScopeBoundaryViolation extends RuntimeException
         return new self('archived_write_denied', sprintf('Archived %s "%s" does not accept writes.', $kind, $identity));
     }
 
+    public static function notArchived(string $kind, string $identity): self
+    {
+        return new self($kind.'_not_archived', sprintf('%s "%s" is not in the archive.', ucfirst($kind), $identity));
+    }
+
     public static function duplicate(string $kind, string $identity): self
     {
         return new self('duplicate_identity', sprintf('%s "%s" already exists and identities are never reused.', ucfirst($kind), $identity));

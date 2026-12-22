@@ -60,6 +60,16 @@ final class PlaneOperationHandlers implements OperationHandler, OperationProposa
                 reversible: true,
             ),
             new OperationDescriptor(
+                name: 'core.plane.restore',
+                executionMode: OperationExecutionMode::Sync,
+                accessScope: $manage,
+                auditEvent: PlaneAuditEventCatalog::PLANE_RESTORED,
+                idempotencyKey: 'plane_id',
+                transactional: true,
+                riskClass: OperationRiskClass::Change,
+                reversible: true,
+            ),
+            new OperationDescriptor(
                 name: 'core.plane.node.create',
                 executionMode: OperationExecutionMode::Sync,
                 accessScope: $manage,
@@ -145,6 +155,7 @@ final class PlaneOperationHandlers implements OperationHandler, OperationProposa
         return match ($descriptor->name) {
             'core.plane.create' => $this->createPlane($context),
             'core.plane.archive' => $this->archivePlane($context),
+            'core.plane.restore' => $this->restorePlane($context),
             'core.plane.node.create' => $this->createNode($context),
             'core.plane.node.move' => $this->moveNode($context),
             'core.plane.node.archive' => $this->archiveNode($context),
@@ -166,6 +177,8 @@ final class PlaneOperationHandlers implements OperationHandler, OperationProposa
     public function propose(OperationDescriptor $descriptor, OperationContext $context): array
     {
         return match ($descriptor->name) {
+            'core.plane.archive' => ['kind' => 'archive_plane', 'plane_id' => $this->string($context, 'plane_id')],
+            'core.plane.restore' => ['kind' => 'restore_plane', 'plane_id' => $this->string($context, 'plane_id')],
             'core.plane.node.create' => [
                 'kind' => 'create_node',
                 'plane_id' => $this->string($context, 'plane_id'),
@@ -211,6 +224,14 @@ final class PlaneOperationHandlers implements OperationHandler, OperationProposa
     private function archivePlane(OperationContext $context): array
     {
         $record = $this->planes->archivePlane($this->string($context, 'plane_id'), $context->actorId, $context->correlationId);
+
+        return ['plane' => $record->toArray()];
+    }
+
+    /** @return array<string, mixed> */
+    private function restorePlane(OperationContext $context): array
+    {
+        $record = $this->planes->restorePlane($this->string($context, 'plane_id'), $context->actorId, $context->correlationId);
 
         return ['plane' => $record->toArray()];
     }
