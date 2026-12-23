@@ -30,6 +30,8 @@
     "tests/Unit/CatalogOperationExecutionTest.php",
     "src/Contracts/ScopeRecord.php",
     "src/Scope/DatabaseScopeRegistry.php",
+    "src/Plane/NodePath.php",
+    "tests/Unit/ScopeRefTest.php",
     "tests/support/scope-plane-schema.php",
     "database/migrations/platform/2026_10_12_000001_create_larena_core_scope_memberships_table.php",
     "database/migrations/platform/2026_10_12_000002_create_larena_core_subject_default_scopes_table.php",

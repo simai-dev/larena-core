@@ -17,7 +17,7 @@ final readonly class NodePath
 {
     public const SEPARATOR = '/';
     public const MAX_DEPTH = 16;
-    public const KEY_PATTERN = '/^[a-z0-9][a-z0-9_-]{0,62}$/';
+    public const KEY_PATTERN = '/^[a-z0-9][a-z0-9_-]{0,62}$/D';
 
     /** @param list<string> $segments */
     private function __construct(public array $segments)

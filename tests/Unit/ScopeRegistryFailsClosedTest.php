@@ -6,6 +6,7 @@ require_once __DIR__ . '/../bootstrap.php';
 require_once __DIR__ . '/../support/scope-plane-schema.php';
 
 use Larena\Core\Enums\ScopeKind;
+use Larena\Core\Enums\SpaceReading;
 use Larena\Core\Exceptions\ScopeBoundaryViolation;
 use Larena\Core\Scope\DatabaseScopeRegistry;
 use Larena\Core\Scope\ScopeRef;
@@ -63,6 +64,18 @@ larena_core_scope_denied(static fn (): mixed => $scopes->restore(ScopeRef::of(Sc
 assert($scopes->read(ScopeRef::of(ScopeKind::Site, 'missing')) === null, 'a refused restore creates nothing');
 $explain = $scopes->explain(ScopeRef::of(ScopeKind::Site, 'missing'));
 assert($explain['exists'] === false && $explain['accepts_write'] === false);
+
+// The profile of a space is one word: a line break after it is refused before the space is changed.
+$space = ScopeRef::of(ScopeKind::Space, 'docs');
+$scopes->create($space, 'Docs', 'actor:installer', ScopeRef::of(ScopeKind::Site, 'other'));
+foreach (["docs\n", "Docs", ''] as $profile) {
+    try {
+        $scopes->setSpaceReading($space, SpaceReading::cases()[0], $profile);
+    } catch (InvalidArgumentException) {
+        continue;
+    }
+    throw new RuntimeException('A space took a malformed profile.');
+}
 
 // A writable-scope guard is the fail-closed entry point for other packages.
 larena_core_scope_denied(static fn (): mixed => $scopes->requireWritableScope($site), 'archived_write_denied');
