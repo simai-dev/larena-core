@@ -201,7 +201,7 @@ final class DatabaseScopeRegistry implements ScopeRegistry, ScopeRefResolver, \L
         if (!$record->status->acceptsWrite()) {
             throw ScopeBoundaryViolation::archivedWrite('scope', $ref->toString());
         }
-        if ($profile !== null && preg_match('/^[a-z][a-z0-9_-]{0,63}$/', $profile) !== 1) {
+        if ($profile !== null && preg_match('/^[a-z][a-z0-9_-]{0,63}$/D', $profile) !== 1) {
             throw new \InvalidArgumentException('Space profile must match ^[a-z][a-z0-9_-]{0,63}$.');
         }
         $this->connection->table(self::TABLE)->where('scope_ref', $ref->toString())

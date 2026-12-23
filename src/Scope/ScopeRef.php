@@ -16,7 +16,7 @@ use Larena\Core\Enums\ScopeKind;
  */
 final readonly class ScopeRef
 {
-    public const IDENTIFIER_PATTERN = '/^[a-z0-9][a-z0-9_-]{0,62}$/';
+    public const IDENTIFIER_PATTERN = '/^[a-z0-9][a-z0-9_-]{0,62}$/D';
     public const MAX_LENGTH = 80;
 
     private function __construct(
