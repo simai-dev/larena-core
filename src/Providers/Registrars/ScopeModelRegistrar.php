@@ -6,6 +6,7 @@ namespace Larena\Core\Providers\Registrars;
 
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\DatabaseManager;
+use Larena\Core\Contracts\BeforeNewSite;
 use Larena\Core\Contracts\MembershipResolver;
 use Larena\Core\Contracts\PlaneRegistry;
 use Larena\Core\Contracts\ScopeRefResolver;
@@ -25,6 +26,12 @@ final class ScopeModelRegistrar
     {
         $app->singleton(DatabaseScopeRegistry::class, static fn (Application $app): DatabaseScopeRegistry => new DatabaseScopeRegistry(
             $app->make(DatabaseManager::class)->connection(),
+            // Asked for when a site is made, not when the registry is: whoever answers reads the scopes themselves.
+            static function (ScopeRef $site, string $actorId) use ($app): void {
+                if ($app->bound(BeforeNewSite::class)) {
+                    $app->make(BeforeNewSite::class)->beforeNewSite($site, $actorId);
+                }
+            },
         ));
         $app->alias(DatabaseScopeRegistry::class, ScopeRegistry::class);
         $app->alias(DatabaseScopeRegistry::class, ScopeRefResolver::class);

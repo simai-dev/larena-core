@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Larena\Core\Exceptions;
 
 use RuntimeException;
+use Throwable;
 
 /**
  * Fail-closed signal for scope, plane, node and membership boundaries.
@@ -14,11 +15,20 @@ use RuntimeException;
  */
 final class ScopeBoundaryViolation extends RuntimeException
 {
+    public const BUSY = 'scope_busy';
+
     public function __construct(
         public readonly string $reasonCode,
         string $message,
+        ?Throwable $previous = null,
     ) {
-        parent::__construct($message);
+        parent::__construct($message, 0, $previous);
+    }
+
+    /** Nothing was written: another change holds what this one needs. The same request may be sent again as it is. */
+    public static function busy(?Throwable $previous = null): self
+    {
+        return new self(self::BUSY, 'Nothing was made: another change is being made at the same moment. Try again.', $previous);
     }
 
     public static function unknownScope(string $reference): self

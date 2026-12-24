@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Larena\Core\Scope;
 
+use Closure;
 use Illuminate\Database\ConnectionInterface;
 use Larena\Core\Contracts\ScopeRecord;
 use Larena\Core\Contracts\ScopeRefResolver;
@@ -12,6 +13,8 @@ use Larena\Core\Enums\ScopeKind;
 use Larena\Core\Enums\SpaceReading;
 use Larena\Core\Enums\ScopeStatus;
 use Larena\Core\Exceptions\ScopeBoundaryViolation;
+use Larena\Core\Runtime\DatabaseFailure;
+use Throwable;
 
 /**
  * Core-owned scope storage. Scopes are fixed-shape system records: no package
@@ -33,7 +36,8 @@ final class DatabaseScopeRegistry implements ScopeRegistry, ScopeRefResolver, \L
      */
     private array $rows = [];
 
-    public function __construct(private readonly ConnectionInterface $connection)
+    /** @param (Closure(ScopeRef, string): void)|null $beforeNewSite told of a new site and its maker before the site is stored */
+    public function __construct(private readonly ConnectionInterface $connection, private readonly ?Closure $beforeNewSite = null)
     {
     }
 
@@ -68,19 +72,30 @@ final class DatabaseScopeRegistry implements ScopeRegistry, ScopeRefResolver, \L
             ));
         }
 
-        $now = $this->now();
-        $this->connection->table(self::TABLE)->insert([
-            'scope_ref' => $ref->toString(),
-            'kind' => $ref->kind->value,
-            'identifier' => $ref->identifier,
-            'parent_scope_ref' => $parentRef?->toString(),
-            'name' => $name,
-            'status' => ScopeStatus::Active->value,
-            'created_by' => $createdBy,
-            'correlation_id' => $correlationId,
-            'created_at' => $now,
-            'updated_at' => $now,
-        ]);
+        $store = function () use ($ref, $parentRef, $name, $createdBy, $correlationId): void {
+            $now = $this->now();
+            $this->connection->table(self::TABLE)->insert([
+                'scope_ref' => $ref->toString(),
+                'kind' => $ref->kind->value,
+                'identifier' => $ref->identifier,
+                'parent_scope_ref' => $parentRef?->toString(),
+                'name' => $name,
+                'status' => ScopeStatus::Active->value,
+                'created_by' => $createdBy,
+                'correlation_id' => $correlationId,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+        };
+        if ($ref->kind === ScopeKind::Site && $this->beforeNewSite !== null) {
+            $before = $this->beforeNewSite;
+            $this->told($ref, fn () => $this->connection->transaction(static function () use ($before, $store, $ref, $createdBy): void {
+                $before($ref, $createdBy);
+                $store();
+            }));
+        } else {
+            $this->told($ref, $store);
+        }
 
         return new ScopeRecord($ref, $ref->kind, $parentRef, $name, ScopeStatus::Active, $createdBy, $correlationId);
     }
@@ -243,6 +258,36 @@ final class DatabaseScopeRegistry implements ScopeRegistry, ScopeRefResolver, \L
         $row = $this->connection->table(self::TABLE)->where('legacy_ref', $legacyRef)->first();
 
         return is_object($row) ? $this->hydrate($row) : null;
+    }
+
+    /**
+     * Runs the write that makes a scope. Two changes at one moment are no fault of either: the one the database ended (a
+     * lock it gave up, a row another had written first) is told that the scope is there by now, or that it may ask again.
+     * Within a larger transaction the failure goes on as it is, for the one who opened it to end and to tell.
+     *
+     * @internal
+     *
+     * @template T
+     * @param Closure(): T $write
+     * @return T
+     *
+     * @throws ScopeBoundaryViolation
+     */
+    public function told(ScopeRef $ref, Closure $write): mixed
+    {
+        try {
+            return $write();
+        } catch (Throwable $failure) {
+            if ($this->connection->transactionLevel() > 0 || !(DatabaseFailure::isBusy($failure) || DatabaseFailure::isUnique($failure))) {
+                throw $failure;
+            }
+            unset($this->rows[$ref->toString()]);
+            if (DatabaseFailure::isUnique($failure) && $this->row($ref->toString()) !== null) {
+                throw ScopeBoundaryViolation::duplicate('scope', $ref->toString());
+            }
+
+            throw ScopeBoundaryViolation::busy(DatabaseFailure::withoutQuery($failure));
+        }
     }
 
     /** @phpstan-impure */

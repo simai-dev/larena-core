@@ -6,11 +6,15 @@ namespace Larena\Core\FirstRun;
 
 use Illuminate\Database\Connection;
 use Larena\Core\Contracts\FirstRunContributor;
+use Larena\Core\Contracts\FirstRunFollowUps;
 use Larena\Core\Contracts\FirstRunOptions;
 
 final readonly class FirstRunCoordinator
 {
     private const STATE_KEY = 'first_run_site';
+
+    /** In the marker's payload: the codes of what the first run left undone after it committed; absent before 2026-12-23. */
+    public const UNFINISHED = 'unfinished';
 
     /**
      * The Larena CMS first run: the first administrator, the settings and the
@@ -147,6 +151,23 @@ final readonly class FirstRunCoordinator
         return new FirstRunAvailability(FirstRunAvailability::AVAILABLE, 'first_run_available');
     }
 
+    /**
+     * The codes of what this installation's first run left undone (FirstRunFollowUps), an empty list when nothing; null when
+     * there was no first run here or it was one of a version that did not say.
+     *
+     * @return list<string>|null
+     */
+    public function leftUndone(): ?array
+    {
+        if (!$this->connection->getSchemaBuilder()->hasTable('larena_install_state')) {
+            return null;
+        }
+        $payload = json_decode((string) $this->connection->table('larena_install_state')->where('state_key', self::STATE_KEY)->value('payload'), true);
+        $left = is_array($payload) ? ($payload[self::UNFINISHED] ?? null) : null;
+
+        return is_array($left) ? array_values(array_filter($left, is_string(...))) : null;
+    }
+
     public function bootstrap(FirstRunPayload $payload): FirstRunContext
     {
         $errors = [];
@@ -159,7 +180,7 @@ final readonly class FirstRunCoordinator
             throw new FirstRunValidationFailed($errors);
         }
 
-        return $this->connection->transaction(function () use ($payload): FirstRunContext {
+        $context = $this->connection->transaction(function () use ($payload): FirstRunContext {
             if (!$this->availability()->isAvailable()) {
                 throw new \DomainException('first_run_closed');
             }
@@ -192,5 +213,33 @@ final readonly class FirstRunCoordinator
 
             return $context;
         }, 3);
+
+        return $context->withUnfinished($this->followUps());
+    }
+
+    /**
+     * What the steps left undone after the commit, kept in the marker too, so the installation's check tells a section
+     * that this first run owed from one an older version never made. An empty list says everything was done.
+     *
+     * @return array<string, string>
+     */
+    private function followUps(): array
+    {
+        $unfinished = [];
+        $asked = false;
+        foreach ($this->contributors as $contributor) {
+            if ($contributor instanceof FirstRunFollowUps) {
+                $asked = true;
+                $unfinished += $contributor->unfinished();
+            }
+        }
+        if ($asked) {
+            $this->connection->table('larena_install_state')->where('state_key', self::STATE_KEY)->update([
+                'payload' => json_encode(['contributors' => $this->steps, self::UNFINISHED => array_keys($unfinished)], JSON_THROW_ON_ERROR),
+                'updated_at' => new \DateTimeImmutable(),
+            ]);
+        }
+
+        return $unfinished;
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Larena\Core\Runtime;
 
+use Closure;
 use Larena\Core\Contracts\OperationAccessGate;
 use Larena\Core\Contracts\OperationAuditRecorder;
 use Larena\Core\Contracts\OperationCapabilityGate;
@@ -21,12 +22,19 @@ use Throwable;
 
 final readonly class SyncOperationRuntime implements OperationRuntime
 {
+    /**
+     * @param (Closure(Throwable, string, OperationDescriptor, OperationContext): void)|null $onFailure is told of a failure
+     *        the result only names safely, once each and after any repeat of the transaction: the failure itself, where
+     *        it was met (`handler`, `audit`, `transaction`), the operation and its context. What it does with it is the composition's;
+     *        a failure's message may hold a query with its values. The result is the same with it, without it and when it fails.
+     */
     public function __construct(
         private OperationAccessGate $accessGate,
         private OperationCapabilityGate $capabilityGate,
         private OperationAuditRecorder $auditRecorder,
         private OperationHandler $handler,
         private ?OperationTransactionBoundary $transactionBoundary = null,
+        private ?Closure $onFailure = null,
     ) {
     }
 
@@ -81,6 +89,7 @@ final readonly class SyncOperationRuntime implements OperationRuntime
 
             return $result;
         } catch (OperationTransactionAborted $aborted) {
+            $this->failed($aborted->getPrevious(), $aborted->result->decision->reasonCode === 'handler_failed' ? 'handler' : 'audit', $descriptor, $context);
             $rolledBack = new OperationResult(
                 decision: $aborted->result->decision,
                 payload: null,
@@ -117,7 +126,8 @@ final readonly class SyncOperationRuntime implements OperationRuntime
                 auditEvents: [$rollbackAudit['event']],
                 runtimeTrace: $rolledBack->runtimeTrace,
             );
-        } catch (Throwable) {
+        } catch (Throwable $failure) {
+            $this->failed($failure, 'transaction', $descriptor, $context);
             $decision = OperationDecision::invalid(
                 'transaction_failed',
                 'The operation transaction failed safely.',
@@ -143,7 +153,7 @@ final readonly class SyncOperationRuntime implements OperationRuntime
     ): OperationResult
     {
         $decision = $this->decide($descriptor, $context);
-        $decisionAudit = $this->recordDecision($descriptor, $context, $decision);
+        $decisionAudit = $this->recordDecision($descriptor, $context, $decision, $abortOnFailure);
 
         if ($decisionAudit['failed'] === true) {
             $failedDecision = OperationDecision::invalid('audit_decision_failed', (string) $decisionAudit['message']);
@@ -166,7 +176,7 @@ final readonly class SyncOperationRuntime implements OperationRuntime
 
         if (!$decision->handlerMayRun) {
             $result = OperationResult::fromDecision($decision, null, $auditEvents, $this->trace($descriptor, $context, $decision));
-            $resultAudit = $this->recordResult($descriptor, $context, $result);
+            $resultAudit = $this->recordResult($descriptor, $context, $result, aborts: $abortOnFailure);
 
             if ($resultAudit['failed'] === true) {
                 $failedDecision = OperationDecision::invalid('audit_result_failed', (string) $resultAudit['message']);
@@ -210,9 +220,10 @@ final readonly class SyncOperationRuntime implements OperationRuntime
             if ($abortOnFailure) {
                 throw new OperationTransactionAborted($result, $failure);
             }
+            $this->failed($failure, 'handler', $descriptor, $context);
         }
 
-        $resultAudit = $this->recordResult($descriptor, $context, $result);
+        $resultAudit = $this->recordResult($descriptor, $context, $result, aborts: $abortOnFailure);
 
         if ($resultAudit['failed'] === true) {
             $failedDecision = OperationDecision::invalid('audit_result_failed', (string) $resultAudit['message']);
@@ -320,10 +331,23 @@ final readonly class SyncOperationRuntime implements OperationRuntime
         ];
     }
 
+    /** Tells of a failure; whoever is told never changes the result. */
+    private function failed(?Throwable $failure, string $at, OperationDescriptor $descriptor, OperationContext $context): void
+    {
+        if ($failure === null || $this->onFailure === null) {
+            return;
+        }
+        try {
+            ($this->onFailure)($failure, $at, $descriptor, $context);
+        } catch (Throwable) {
+        }
+    }
+
     /**
+     * @param bool $aborts the failure ends the transaction, and is told of once that has ended
      * @return array{failed: bool, event?: array<string, mixed>, message?: string, cause?: Throwable}
      */
-    private function recordDecision(OperationDescriptor $descriptor, OperationContext $context, OperationDecision $decision): array
+    private function recordDecision(OperationDescriptor $descriptor, OperationContext $context, OperationDecision $decision, bool $aborts = false): array
     {
         try {
             return [
@@ -331,11 +355,16 @@ final readonly class SyncOperationRuntime implements OperationRuntime
                 'event' => $this->auditRecorder->recordDecision($descriptor, $context, $decision, 'decision'),
             ];
         } catch (Throwable $failure) {
+            if (!$aborts) {
+                $this->failed($failure, 'audit', $descriptor, $context);
+            }
+
             return $this->auditFailure($failure);
         }
     }
 
     /**
+     * @param bool $aborts the failure ends the transaction, and is told of once that has ended
      * @return array{failed: bool, event?: array<string, mixed>, message?: string, cause?: Throwable}
      */
     private function recordResult(
@@ -343,6 +372,7 @@ final readonly class SyncOperationRuntime implements OperationRuntime
         OperationContext $context,
         OperationResult $result,
         string $phase = 'result',
+        bool $aborts = false,
     ): array
     {
         try {
@@ -351,6 +381,10 @@ final readonly class SyncOperationRuntime implements OperationRuntime
                 'event' => $this->auditRecorder->recordResult($descriptor, $context, $result, $phase),
             ];
         } catch (Throwable $failure) {
+            if (!$aborts) {
+                $this->failed($failure, 'audit', $descriptor, $context);
+            }
+
             return $this->auditFailure($failure);
         }
     }

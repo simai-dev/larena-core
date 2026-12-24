@@ -115,6 +115,8 @@ function transactionRuntime(
     ?string $auditFailure = null,
     bool $handlerFailure = false,
     ?TransactionRuntimeAudit $auditRecorder = null,
+    ?Closure $onFailure = null,
+    ?OperationTransactionBoundary $end = null,
 ): SyncOperationRuntime {
     return new SyncOperationRuntime(
         new class implements OperationAccessGate {
@@ -149,7 +151,8 @@ function transactionRuntime(
                 return ['written' => true];
             }
         },
-        $boundary,
+        $end ?? $boundary,
+        $onFailure,
     );
 }
 
@@ -293,5 +296,34 @@ assertTransactionRuntime($unknown->normalizedError['code'] === 'transaction_fail
 assertTransactionRuntime(($unknown->runtimeTrace['transaction_outcome'] ?? null) === 'unknown', 'Boundary failure must not claim a confirmed rollback.');
 assertTransactionRuntime(($unknown->runtimeTrace['rollback_confirmed'] ?? null) === false, 'Boundary failure must explicitly mark rollback as unconfirmed.');
 assertTransactionRuntime(!str_contains(json_encode($unknown, JSON_THROW_ON_ERROR), 'database_password'), 'Boundary exception details must not escape.');
+
+// Whoever runs the operations is told of every failure, with or without a transaction, and never decides the result.
+foreach ([true, false] as $transactional) {
+    foreach (['handler' => [null, true, null], 'audit:decision' => ['decision', false, null], 'audit:result' => ['result', false, null],
+        'transaction' => [null, false, new ExplodingTransactionBoundary()]] as $case => [$auditFails, $handlerFails, $end]) {
+        if ($end !== null && !$transactional) {
+            continue;
+        }
+        $results = [];
+        foreach (['told', 'throws', 'nobody'] as $listener) {
+            $told = [];
+            $hook = static function (Throwable $failure, string $at, OperationDescriptor $descriptor, OperationContext $context) use (&$told, $listener): void {
+                $told[] = [$at, $descriptor->name, $context->correlationId];
+                if ($listener === 'throws') {
+                    throw new RuntimeException('the log is not writable');
+                }
+            };
+            $state = new TransactionRuntimeState();
+            $calls = 0;
+            $runtime = transactionRuntime($state, new RecordingTransactionBoundary($state), $calls, $auditFails, $handlerFails, onFailure: $listener === 'nobody' ? null : $hook, end: $end);
+            $asked = new OperationDescriptor(name: 'probe.failure.told', executionMode: OperationExecutionMode::Sync, transactional: $transactional);
+            $results[$listener] = json_encode($runtime->execute($asked, $context), JSON_THROW_ON_ERROR);
+            // A result that cannot be recorded in the transaction is tried once more for the rollback: two failures.
+            $times = $listener === 'nobody' ? 0 : ($transactional && $case === 'audit:result' ? 2 : 1);
+            assertTransactionRuntime($told === array_fill(0, $times, [explode(':', $case)[0], 'probe.failure.told', $context->correlationId]), $case.' is told: '.json_encode($told));
+        }
+        assertTransactionRuntime(count(array_unique($results)) === 1, $case.': the result does not depend on who is told.');
+    }
+}
 
 echo "SyncOperationRuntimeTransactionBoundaryTest passed.\n";
