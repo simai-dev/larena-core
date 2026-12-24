@@ -24,7 +24,7 @@ assert($first['status'] === 'applied');
 assert($first['site_scope_ref'] === 'site:main');
 assert($first['groups_plane_id'] === 'site:main/groups');
 assert($first['administrators_node_id'] === 'site:main/groups#administrators');
-assert(count($first['created']) === 3);
+assert(count($first['created']) === 4);
 assert($installer->isApplied());
 
 // The baseline plane is flat: Groups holds root nodes only.

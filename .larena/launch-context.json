@@ -258,7 +258,16 @@
     "tests/Unit/ScopeRegistryRemembersUntilForgetTest.php",
     "src/Enums/TransportKind.php",
     "tests/Unit/EnvironmentFailsClosedTest.php",
-    "tests/Unit/OperationDeclarationLoaderFailsClosedTest.php"
+    "tests/Unit/OperationDeclarationLoaderFailsClosedTest.php",
+    "database/migrations/platform/2026_12_23_000001_name_data_scope_of_main_site.php",
+    "src/Contracts/BeforeNewSite.php",
+    "src/Contracts/FirstRunFollowUps.php",
+    "tests/Unit/BeforeNewSiteTest.php",
+    "tests/Unit/SiteCreationAtOneMomentTest.php",
+    "src/Runtime/DatabaseFailure.php",
+    "tests/Unit/MainSiteDataScopeTest.php",
+    "src/FirstRun/FirstRunContext.php",
+    "src/Exceptions/ScopeBoundaryViolation.php"
   ],
   "forbidden_files": [
     "src/Contracts/OperationDescriptor.php",

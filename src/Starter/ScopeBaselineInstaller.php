@@ -72,6 +72,10 @@ final class ScopeBaselineInstaller
             $this->scopes->create($siteRef, $this->rootScopeLabel, self::INSTALLER_ACTOR, null, $correlationId);
             $created[] = $siteRef->toString();
         }
+        $dataScope = $this->nameDataScope();
+        if ($dataScope !== null) {
+            $created[] = $dataScope;
+        }
 
         $planeId = $this->groupsPlaneId();
         if ($this->planes->readPlane($planeId) === null) {
@@ -107,6 +111,37 @@ final class ScopeBaselineInstaller
             'groups_plane_id' => $planeId,
             'administrators_node_id' => $nodeId,
         ];
+    }
+
+    /**
+     * The data scope of the product's main site, `scope:<identifier>`, written where there is none: a site's storages live
+     * in it (ScopeRecord::dataRef()), as every other site's do from the day it is made. The one step for a new
+     * installation and for the update of one without it. A name the site has already is kept, whatever it is — its data was
+     * stored under it (owner's choice 2026-10-31) — and nothing is written for a root that is no site, or for a name taken.
+     *
+     * The migration 2026_12_23_000001_name_data_scope_of_main_site calls this method, and a migration runs on an older
+     * installation whenever it is updated, years later too: do not remove it, rename it or change what it does, or that
+     * installation will not update.
+     *
+     * @phpstan-impure
+     *
+     * @return string|null the name written now
+     */
+    public function nameDataScope(): ?string
+    {
+        $builder = $this->connection->getSchemaBuilder();
+        if ($this->rootScope->kind !== ScopeKind::Site || !$builder->hasTable(DatabaseScopeRegistry::TABLE)
+            || !$builder->hasColumn(DatabaseScopeRegistry::TABLE, 'legacy_ref')) {
+            return null;
+        }
+        $site = $this->scopes->read($this->rootScope);
+        $name = 'scope:' . $this->rootScope->identifier;
+        if ($site === null || $site->legacyRef !== null || $this->scopes->resolveLegacy($name) !== null) {
+            return null;
+        }
+        $this->scopes->assignLegacyRef($this->rootScope, $name);
+
+        return $name;
     }
 
     /** The product's root scope (site:main for the Larena CMS). */

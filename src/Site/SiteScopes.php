@@ -7,6 +7,7 @@ namespace Larena\Core\Site;
 use Illuminate\Database\ConnectionInterface;
 use Larena\Core\Contracts\ScopeRecord;
 use Larena\Core\Enums\ScopeKind;
+use Larena\Core\Exceptions\ScopeBoundaryViolation;
 use Larena\Core\Exceptions\SiteCreationRejected;
 use Larena\Core\Scope\DatabaseScopeRegistry;
 use Larena\Core\Scope\ScopeRef;
@@ -66,10 +67,19 @@ final readonly class SiteScopes
     {
         $ref = $this->check($key, $name);
 
-        return $this->connection->transaction(function () use ($ref, $key, $name, $actorId): ScopeRecord {
-            $this->scopes->create($ref, trim($name), $actorId);
+        try {
+            return $this->scopes->told($ref, fn (): ScopeRecord => $this->connection->transaction(function () use ($ref, $key, $name, $actorId): ScopeRecord {
+                $this->scopes->create($ref, trim($name), $actorId);
 
-            return $this->scopes->assignLegacyRef($ref, 'scope:'.$key);
-        });
+                return $this->scopes->assignLegacyRef($ref, 'scope:'.$key);
+            }));
+        } catch (ScopeBoundaryViolation $refusal) {
+            throw match ($refusal->reasonCode) {
+                ScopeBoundaryViolation::BUSY => new SiteCreationRejected(SiteCreationRejected::BUSY, $refusal->getPrevious()),
+                // Made by someone else since check().
+                'duplicate_identity' => new SiteCreationRejected(SiteCreationRejected::KEY_TAKEN),
+                default => $refusal,
+            };
+        }
     }
 }

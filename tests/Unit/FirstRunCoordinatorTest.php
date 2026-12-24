@@ -181,4 +181,32 @@ foreach ([['Demo' => 'Bad key'], ['demo_data' => 'Twice']] as $bad) {
 assert(!$payload->option('demo_data'));
 assert((new FirstRunPayload('Administrator', 'admin@example.test', 'Strong-password!', 'Starter site', 'en', 'UTC', ['demo_data' => true]))->option('demo_data'));
 
+// Work after the commit that failed is told: in the answer, with its words, and in the marker, for the installation's check.
+$connection->table('larena_install_state')->delete();
+$connection->table('first_run_test_steps')->delete();
+$afterwards = static fn (array $left): FirstRunContributor => new class($left) implements FirstRunContributor, Larena\Core\Contracts\FirstRunFollowUps {
+    /** @param array<string, string> $left */
+    public function __construct(private array $left) {}
+    public function id(): string { return 'site'; }
+    public function priority(): int { return 300; }
+    public function validate(FirstRunPayload $payload): array { return []; }
+    public function state(): string { return self::STATE_EMPTY; }
+    public function apply(FirstRunPayload $payload, FirstRunContext $context): FirstRunContext { return $context->with('site.done', 1); }
+    public function unfinished(): array { return $this->left; }
+};
+foreach ([['site.pages' => 'The pages were not made.'], []] as $left) {
+    $connection->table('larena_install_state')->delete();
+    $told = new FirstRunCoordinator($connection, [$make('auth', 100), $make('setting', 200), $afterwards($left)]);
+    $before = $told->leftUndone();
+    $connection->table('first_run_test_steps')->delete();
+    $context = $told->bootstrap($payload);
+    assert($context->unfinished() === $left && $context->integer('site.done') === 1 && [$before, $told->leftUndone()] === [null, array_keys($left)]);
+    assert($told->availability()->state === FirstRunAvailability::COMPLETED, 'the installation stands');
+}
+// A first run whose steps have no such work says nothing of it, as an older version's did.
+$connection->table('larena_install_state')->delete();
+$connection->table('first_run_test_steps')->delete();
+$plain = new FirstRunCoordinator($connection, [$make('auth', 100), $make('setting', 200), $make('site', 300)]);
+assert($plain->bootstrap($payload)->unfinished() === [] && $plain->leftUndone() === null);
+
 echo "First-run coordinator contract passed.\n";
