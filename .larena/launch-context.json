@@ -267,7 +267,9 @@
     "src/Runtime/DatabaseFailure.php",
     "tests/Unit/MainSiteDataScopeTest.php",
     "src/FirstRun/FirstRunContext.php",
-    "src/Exceptions/ScopeBoundaryViolation.php"
+    "src/Exceptions/ScopeBoundaryViolation.php",
+    "src/Runtime/OperationFailureLog.php",
+    "tests/Unit/OperationFailureLogTest.php"
   ],
   "forbidden_files": [
     "src/Contracts/OperationDescriptor.php",
