@@ -269,7 +269,9 @@
     "src/FirstRun/FirstRunContext.php",
     "src/Exceptions/ScopeBoundaryViolation.php",
     "src/Runtime/OperationFailureLog.php",
-    "tests/Unit/OperationFailureLogTest.php"
+    "tests/Unit/OperationFailureLogTest.php",
+    "tests/Unit/SyncOperationRuntimeTransactionBoundaryTest.php",
+    "src/Runtime/SyncOperationRuntime.php"
   ],
   "forbidden_files": [
     "src/Contracts/OperationDescriptor.php",
