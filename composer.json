@@ -138,6 +138,7 @@
             "@php tests/Unit/MembershipResolverTest.php",
             "@php tests/Unit/MembershipResolverDescendantsTest.php",
             "@php tests/Unit/NodeMemberRemovedAndBoundedMembersTest.php",
+            "@php tests/Unit/SpaceReadingChangedTest.php",
             "@php tests/Unit/ScopeBaselineInstallerIdempotencyTest.php",
             "@php tests/Unit/MainSiteDataScopeTest.php",
             "@php tests/Unit/BeforeNewSiteTest.php",
