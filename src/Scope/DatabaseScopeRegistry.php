@@ -12,6 +12,8 @@ use Larena\Core\Contracts\ScopeRegistry;
 use Larena\Core\Enums\ScopeKind;
 use Larena\Core\Enums\SpaceReading;
 use Larena\Core\Enums\ScopeStatus;
+use Larena\Core\Events\CommittedEvents;
+use Larena\Core\Events\SpaceReadingChanged;
 use Larena\Core\Exceptions\ScopeBoundaryViolation;
 use Larena\Core\Runtime\DatabaseFailure;
 use Throwable;
@@ -140,6 +142,9 @@ final class DatabaseScopeRegistry implements ScopeRegistry, ScopeRefResolver, \L
                 'updated_at' => $this->now(),
             ]);
         $this->rows = [];
+        if ($record->kind === ScopeKind::Space && $record->status !== ScopeStatus::Archived) {
+            CommittedEvents::dispatch($this->connection, new SpaceReadingChanged($ref->toString()));
+        }
 
         return new ScopeRecord(
             $record->ref,
@@ -222,6 +227,9 @@ final class DatabaseScopeRegistry implements ScopeRegistry, ScopeRefResolver, \L
         $this->connection->table(self::TABLE)->where('scope_ref', $ref->toString())
             ->update(['reading' => $reading->value, 'profile' => $profile, 'updated_at' => $this->now()]);
         unset($this->rows[$ref->toString()]);
+        if ($record->reading !== $reading) {
+            CommittedEvents::dispatch($this->connection, new SpaceReadingChanged($ref->toString()));
+        }
 
         return $this->read($ref) ?? $record;
     }
